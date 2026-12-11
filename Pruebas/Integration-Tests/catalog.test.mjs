@@ -27,7 +27,7 @@ test("los índices publicados con el APK tienen firma válida", async () => {
     const official = await readIndex("bundled-store-index.json");
     const community = await readIndex("bundled-community-index.json");
     assert.equal(official.plugins.length, 4);
-    assert.equal(community.plugins.length, 7);
+    assert.equal(community.plugins.length, 9);
 });
 
 test("los catálogos comunitarios incluidos corresponden a su versión firmada", async () => {
@@ -41,7 +41,7 @@ test("los catálogos comunitarios incluidos corresponden a su versión firmada",
         for (const item of items) {
             const url = new URL(item.videoUrl);
             assert.equal(url.protocol, "https:");
-            if (["vampiTv", "premiumTv"].includes(plugin.kind)) assert.ok(url.pathname.endsWith(".m3u8"));
+            if (["liveCatalog", "vampiTv", "premiumTv"].includes(plugin.kind)) assert.ok(url.pathname.endsWith(".m3u8"));
             else assert.ok(["archive.org", "streaming.rtvc.gov.co"].includes(url.hostname));
             assert.ok(item.credit && item.title);
         }

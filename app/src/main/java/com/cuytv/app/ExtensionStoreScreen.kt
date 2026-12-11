@@ -17,6 +17,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import kotlinx.coroutines.launch
 import java.text.Normalizer
 
 private enum class ShopCategory(val title: String) {
@@ -30,6 +31,7 @@ private val ExtensionKind.category: ShopCategory
         ExtensionKind.ARCHIVE_AUDIO, ExtensionKind.BIBLE_AUDIO, ExtensionKind.CULTURE_AUDIO -> ShopCategory.AUDIO
         ExtensionKind.OWN_SERVER, ExtensionKind.PUBLIC_RADIO, ExtensionKind.PUBLIC_TELEVISION, ExtensionKind.VAMPI_TV, ExtensionKind.PREMIUM_TV -> ShopCategory.LIVE
         ExtensionKind.RESOLVER -> ShopCategory.TOOLS
+        else -> ShopCategory.LIVE
     }
 
 private val ExtensionKind.hasCollection: Boolean
@@ -41,6 +43,7 @@ private val ExtensionKind.symbol: String
         ExtensionKind.ARCHIVE_AUDIO, ExtensionKind.BIBLE_AUDIO, ExtensionKind.PUBLIC_RADIO, ExtensionKind.CULTURE_AUDIO -> "♫"
         ExtensionKind.OWN_SERVER, ExtensionKind.PUBLIC_TELEVISION, ExtensionKind.VAMPI_TV, ExtensionKind.PREMIUM_TV -> "≋"
         ExtensionKind.RESOLVER -> "↗"
+        else -> "≋"
     }
 
 internal fun LazyListScope.extensionStore(
@@ -83,7 +86,7 @@ private fun ExtensionDirectory(
     Column(verticalArrangement = Arrangement.spacedBy(14.dp)) {
         Text("Plugins", fontWeight = FontWeight.ExtraBold, fontSize = 31.sp, color = Paper)
         Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            listOf("Explorar", "Comunidad", "Instalados").forEach { tab ->
+            listOf("Explorar", "Comunidad", "Xuper", "Instalados").forEach { tab ->
                 FilterChip(directory == tab, { directory = tab; category = ShopCategory.ALL; updatesOnly = false }, label = {
                     Text(if (tab == "Instalados") "Instalados (${state.installed.size})" else tab)
                 })
@@ -91,6 +94,14 @@ private fun ExtensionDirectory(
         }
         OutlinedTextField(query, { query = it }, label = { Text("Buscar plugins") }, singleLine = true,
             modifier = Modifier.fillMaxWidth(), shape = RoundedCornerShape(14.dp))
+        if (directory == "Xuper") {
+            XuperDirectory(query, state.status, catalog) { source ->
+                val available = catalog.firstOrNull { it.kind.id == source }
+                if (available != null) ExtensionCard(available, state.installed[available.kind], state.busy,
+                    model, onPlayLink, onOpenCatalog)
+            }
+            return@Column
+        }
         Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             ShopCategory.entries.forEach { type ->
                 FilterChip(category == type, { category = type }, label = { Text(type.title) })
@@ -243,19 +254,34 @@ private fun CatalogForm(installed: InstalledExtension, busy: Boolean, onImport: 
 @Composable
 private fun ResolverForm(onPlayLink: (String) -> Unit) {
     var address by rememberSaveable { mutableStateOf("") }
-    var invalid by rememberSaveable { mutableStateOf(false) }
-    OutlinedTextField(
-        address, { address = it; invalid = false }, label = { Text("Enlace directo HTTPS") },
-        modifier = Modifier.fillMaxWidth(), singleLine = true, isError = invalid,
-        supportingText = if (invalid) {
-            { Text("Usa un enlace MP4, HLS, DASH, WebM, MP3, M4A, Ogg, AAC, WAV o FLAC.") }
-        } else null
-    )
-    CuyButton("Abrir enlace", {
-        val film = directFilm(address)
-        invalid = film == null
-        if (film != null) onPlayLink(film.url)
-    }, enabled = address.isNotBlank())
+    var result by rememberSaveable { mutableStateOf("") }
+    var busy by remember { mutableStateOf(false) }
+    val context = androidx.compose.ui.platform.LocalContext.current
+    val scope = rememberCoroutineScope()
+    OutlinedTextField(address, { address = it; result = "" }, label = { Text("Enlace de video o reproductor HTTPS") },
+        modifier = Modifier.fillMaxWidth(), singleLine = true, enabled = !busy)
+    CuyButton(if (busy) "Buscando…" else "Resolver enlace", {
+        busy = true
+        scope.launch {
+            try {
+                val response = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) {
+                    PlaybackResolver.resolve(context, address, true)
+                }
+                val stream = response.optJSONArray("streams")?.optJSONObject(0)?.optString("url")
+                if (!stream.isNullOrEmpty()) onPlayLink(stream) else result = response.optString("error")
+            } finally { busy = false }
+        }
+    }, enabled = address.isNotBlank() && !busy)
+    if (result == "invalid_url") Text("Escribe una dirección HTTPS válida.")
+    if (result == "needs_browser") {
+        Text("Este reproductor necesita abrirse en su sitio.")
+        TextButton(onClick = {
+            val intent = android.content.Intent(android.content.Intent.ACTION_VIEW, android.net.Uri.parse(address.trim()))
+                .addCategory(android.content.Intent.CATEGORY_BROWSABLE)
+            try { context.startActivity(intent) } catch (_: android.content.ActivityNotFoundException) { result = "no_browser" }
+        }) { Text("Abrir en el navegador") }
+    }
+    if (result == "no_browser") Text("No hay un navegador disponible en este dispositivo.")
 }
 
 private val marks = Regex("\\p{M}+")

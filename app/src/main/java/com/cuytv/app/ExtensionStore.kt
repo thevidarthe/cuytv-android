@@ -18,7 +18,7 @@ import java.io.ByteArrayOutputStream
 import java.io.File
 import java.io.FileNotFoundException
 import java.io.InputStream
-import java.net.HttpURLConnection
+import okhttp3.Request
 import java.net.URI
 import java.security.MessageDigest
 
@@ -59,9 +59,9 @@ internal class ExtensionStoreModel(app: Application) : AndroidViewModel(app) {
 
     fun refresh() = operation {
         val refreshId = System.currentTimeMillis()
-        val official = downloadIndex("android-v1.json", refreshId)
+        val official = downloadIndex("android-v2.json", refreshId)
         val community = try {
-            downloadIndex("android-community-v3.json", refreshId)
+            downloadIndex("android-community-v4.json", refreshId)
         } catch (_: java.io.IOException) {
             null
         }
@@ -69,10 +69,10 @@ internal class ExtensionStoreModel(app: Application) : AndroidViewModel(app) {
     }.also { if (it) checked = true }
 
     private fun downloadIndex(filename: String, refreshId: Long): String = try {
-        download("$CHANNEL_API$filename?ref=main&check=$refreshId", CHANNEL_LIMIT,
+        download(getApplication<Application>(), "$CHANNEL_API$filename?ref=main&check=$refreshId", CHANNEL_LIMIT,
             exactHost = "api.github.com", accept = "application/vnd.github.raw+json").body
     } catch (_: java.io.IOException) {
-        download("$CHANNEL_URL$filename?check=$refreshId", CHANNEL_LIMIT, exactHost = "raw.githubusercontent.com").body
+        download(getApplication<Application>(), "$CHANNEL_URL$filename?check=$refreshId", CHANNEL_LIMIT, exactHost = "raw.githubusercontent.com").body
     }
 
     fun install(kind: ExtensionKind) = operation { storage.install(kind) }
@@ -86,7 +86,7 @@ internal class ExtensionStoreModel(app: Application) : AndroidViewModel(app) {
         val accept = if (kind == ExtensionKind.OWN_SERVER) {
             "application/json, audio/x-mpegurl, application/x-mpegURL, text/plain, */*;q=0.1"
         } else "application/json"
-        val content = download(address, 512 * 1024, accept = accept)
+        val content = download(getApplication<Application>(), address, 512 * 1024, accept = accept)
         val text = content.body.trim().removePrefix("\uFEFF")
         val catalog = if (kind == ExtensionKind.OWN_SERVER && text.startsWith("#EXTM3U")) {
             playlistCatalog(text, content.uri)
@@ -160,7 +160,7 @@ private class ExtensionStorage(private val context: Context) {
     fun refresh(official: String, community: String?): ExtensionStoreState {
         val data = readJson()
         saveIndex(data, "index", official, bundledChannel, communityOnly = false)
-        if (community != null) saveIndex(data, "communityIndexV3", community, bundledCommunity, communityOnly = true)
+        if (community != null) saveIndex(data, "communityIndexV4", community, bundledCommunity, communityOnly = true)
         return write(data, if (community != null) "Índices actualizados."
             else "Índice oficial actualizado. No se pudo consultar Comunidad.")
     }
@@ -201,7 +201,7 @@ private class ExtensionStorage(private val context: Context) {
     private fun downloadCollection(extension: Extension): Pair<JSONArray, String> {
         val path = "catalogs/${extension.kind.id}/${extension.version}.json"
         val (bytes, origin) = try {
-            download("$CHANNEL_URL$path", 512 * 1024, exactHost = "raw.githubusercontent.com").bytes to "github"
+            download(context, "$CHANNEL_URL$path", 512 * 1024, exactHost = "raw.githubusercontent.com").bytes to "github"
         } catch (error: java.io.IOException) {
             try {
                 context.assets.open("community-$path").use { it.readBytesWithin(512 * 1024) } to "bundled"
@@ -265,21 +265,22 @@ private class ExtensionStorage(private val context: Context) {
 
     private fun available(data: JSONObject): List<Extension> =
         channel(data, "index", bundledChannel).extensions +
-            channel(data, "communityIndexV3", bundledCommunity).extensions
+            channel(data, "communityIndexV4", bundledCommunity).extensions
 
     private fun state(data: JSONObject, status: String? = null): ExtensionStoreState {
         val installed = installedJson(data)
         val extensions = buildMap {
-            for (kind in ExtensionKind.entries) {
-                val entry = installed.optJSONObject(kind.id) ?: continue
+            for (id in installed.keys()) {
+                val entry = installed.optJSONObject(id) ?: continue
                 val metadata = Extension.parse(entry.getJSONObject("extension"))
                 val rawItems = entry.optJSONArray("items") ?: JSONArray()
                 val items = (0 until rawItems.length()).mapNotNull { index ->
                     rawItems.optJSONObject(index)?.let { externalFilm(metadata, it) }
                 }
-                put(kind, InstalledExtension(metadata, entry.optString("endpoint"), items))
+                put(metadata.kind, InstalledExtension(metadata, entry.optString("endpoint"), items))
             }
         }
+        PlaybackResolver.installed = extensions.containsKey(ExtensionKind.RESOLVER)
         return ExtensionStoreState(available(data), extensions, status = status)
     }
 
@@ -329,6 +330,7 @@ private fun externalFilm(extension: Extension, item: JSONObject): Film? {
             if (mediaKind != "channel" || uri.host != "streaming.rtvc.gov.co") return null
         ExtensionKind.OWN_SERVER -> if (mediaKind !in setOf("audio", "movie", "channel", "radio")) return null
         ExtensionKind.RESOLVER -> return null
+        else -> if (kind.wireName != "liveCatalog" || mediaKind != "channel" || !uri.path.orEmpty().endsWith(".m3u8", true)) return null
     }
     val credit = item.optString("credit")
     val license = item.optString("license")
@@ -354,16 +356,17 @@ internal fun directFilm(address: String): Film? {
     return Film("direct-link", name, "Enlace directo", 0, "", uri.toASCIIString(), R.drawable.cuy_logo)
 }
 
-private fun supportedMedia(address: String): URI? {
+internal fun supportedMedia(address: String): URI? {
     val uri = runCatching { validHttpsUri(address) }.getOrNull() ?: return null
     return uri.takeIf { it.path.orEmpty().substringAfterLast('.').lowercase() in playableFormats }
 }
 
-private data class Downloaded(val uri: URI, val bytes: ByteArray) {
+internal data class Downloaded(val uri: URI, val bytes: ByteArray) {
     val body get() = bytes.toString(Charsets.UTF_8)
 }
 
-private fun download(
+internal fun download(
+    context: Context,
     address: String,
     limit: Int,
     exactHost: String? = null,
@@ -372,29 +375,23 @@ private fun download(
     var uri = validHttpsUri(address)
     repeat(4) {
         require(exactHost == null || (uri.host == exactHost && uri.port == -1)) { "Origen del índice inesperado." }
-        val connection = uri.toURL().openConnection() as HttpURLConnection
-        try {
-            connection.instanceFollowRedirects = false
-            connection.connectTimeout = 8_000
-            connection.readTimeout = 8_000
-            connection.setRequestProperty("Accept", accept)
-            connection.setRequestProperty("Cache-Control", "no-cache")
-            val code = connection.responseCode
+        val request = Request.Builder().url(uri.toString()).header("Accept", accept)
+            .header("Cache-Control", "no-cache").build()
+        val client = CuyNetwork.client(context).newBuilder().followRedirects(false).build()
+        client.newCall(request).execute().use { response ->
+            val code = response.code
             if (code in setOf(301, 302, 303, 307, 308)) {
-                val location = connection.getHeaderField("Location") ?: error("Redirección incompleta.")
+                val location = response.header("Location") ?: error("Redirección incompleta.")
                 val next = validHttpsUri(uri.resolve(location).toString())
                 require(next.host == uri.host && next.port == uri.port) { "Origen de redirección inesperado." }
                 uri = next
             } else {
-                if (code == 403 || code == 404 || code == 429 || code >= 500) {
-                    throw java.io.IOException("HTTP $code")
-                }
+                if (code == 403 || code == 404 || code == 429 || code >= 500) throw java.io.IOException("HTTP $code")
                 check(code == 200) { "El servidor respondió con HTTP $code." }
-                require(connection.contentLength <= limit) { "La respuesta excede el tamaño permitido." }
-                return connection.inputStream.use { input -> Downloaded(uri, input.readBytesWithin(limit)) }
+                val body = response.body ?: error("Respuesta vacía.")
+                require(body.contentLength() <= limit) { "La respuesta excede el tamaño permitido." }
+                return Downloaded(uri, body.byteStream().readBytesWithin(limit))
             }
-        } finally {
-            connection.disconnect()
         }
     }
     error("Demasiadas redirecciones.")

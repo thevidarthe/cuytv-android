@@ -93,7 +93,9 @@ internal class PluginManager(private val context: Context) {
 
             if (!verifyPluginSignature(pluginDir, listOf("kino-plugin.json", entry))) return false
             val info = PluginInfo(id, name, version, apiVersion, entry, capabilities, categories, provides, signatureAuthorKey, true)
-            val runtime = PluginRuntime(info, pluginJs.toString(Charsets.UTF_8))
+            val hosts = manifest.optJSONArray("hosts")
+            val allowed = (0 until (hosts?.length() ?: 0)).map { hosts!!.getString(it).lowercase() }.toSet()
+            val runtime = PluginRuntime(info, pluginJs.toString(Charsets.UTF_8), context, allowed)
             runtime.initialize()
             loadedPlugins[pluginId] = runtime
             true
@@ -143,7 +145,7 @@ internal class PluginManager(private val context: Context) {
 
     private fun charset(name: String): java.nio.charset.Charset = java.nio.charset.Charset.forName(name)
 
-    class PluginRuntime(val info: PluginInfo, private val source: String) {
+    class PluginRuntime(val info: PluginInfo, private val source: String, private val context: Context, private val hosts: Set<String>) {
         val id get() = info.id
         private lateinit var scope: Scriptable
         private val doors = mutableMapOf<String, Function>()
@@ -152,6 +154,29 @@ internal class PluginManager(private val context: Context) {
         @Synchronized
         fun initialize() = PluginContextFactory().call<Unit> { cx ->
             scope = cx.initSafeStandardObjects()
+            val kino = cx.newObject(scope)
+            val plugins = cx.newObject(scope)
+            val call = object : org.mozilla.javascript.BaseFunction() {
+                override fun call(cx: JsContext, scope: Scriptable, receiver: Scriptable, args: Array<out Any>): Any {
+                    val result = when {
+                        args.getOrNull(0) != "resolver" || args.getOrNull(1) != "resolve" || !PlaybackResolver.installed ->
+                            JSONObject().put("error", "provider_missing")
+                        else -> {
+                            val payload = args.getOrNull(2) as? Scriptable
+                            val address = payload?.let { ScriptableObject.getProperty(it, "url") } as? String ?: ""
+                            val host = runCatching { validHttpsUri(address).host.lowercase() }.getOrNull()
+                            val permitted = host != null && hosts.any { it == host || (it.startsWith("*.") && host.endsWith(it.drop(1))) }
+                            PlaybackResolver.resolve(context, address, permitted)
+                        }
+                    }
+                    val json = ScriptableObject.getProperty(scope, "JSON") as Scriptable
+                    val parse = ScriptableObject.getProperty(json, "parse") as Function
+                    return parse.call(cx, scope, json, arrayOf(result.toString()))
+                }
+            }
+            ScriptableObject.putProperty(plugins, "call", call)
+            ScriptableObject.putProperty(kino, "plugins", plugins)
+            ScriptableObject.putProperty(scope, "kino", kino)
             val bridge = cx.newObject(scope)
             for (name in listOf("registerDoor", "registerJob", "log")) {
                 val callback = object : org.mozilla.javascript.BaseFunction() {

@@ -9,18 +9,27 @@ import android.util.Base64
 internal val defaultArchiveLicenses = setOf("CC0-1.0", "PDM-1.0", "CC-BY-4.0", "CC-BY-SA-4.0", "CC-BY-3.0")
 private val supportedArchiveLicenses = defaultArchiveLicenses + "CC-BY-SA-3.0"
 
-internal enum class ExtensionKind(val id: String, val wireName: String) {
-    ARCHIVE_VIDEO("cuytv-plugin-archive", "archiveVideo"),
-    ARCHIVE_AUDIO("cuytv-plugin-archive-audio", "archiveAudio"),
-    OWN_SERVER("cuytv-plugin-own-server", "ownServer"),
-    RESOLVER("cuytv-plugin-resolver", "resolver"),
-    BIBLE_AUDIO("cuytv-plugin-biblia-audio", "bibleAudio"),
-    PUBLIC_RADIO("cuytv-plugin-radio-publica", "publicRadio"),
-    PUBLIC_TELEVISION("cuytv-plugin-tv-publica", "publicTelevision"),
-    VAMPI_TV("cuytv-plugin-vampi-tv", "vampiTv"),
-    PREMIUM_TV("cuytv-plugin-premium-tv", "premiumTv"),
-    DOCUMENTARIES("cuytv-plugin-documentales", "documentaries"),
-    CULTURE_AUDIO("cuytv-plugin-audio-cultural", "cultureAudio");
+internal data class ExtensionKind private constructor(val id: String, val wireName: String) : java.io.Serializable {
+    companion object {
+        val ARCHIVE_VIDEO = ExtensionKind("cuytv-plugin-archive", "archiveVideo")
+        val ARCHIVE_AUDIO = ExtensionKind("cuytv-plugin-archive-audio", "archiveAudio")
+        val OWN_SERVER = ExtensionKind("cuytv-plugin-own-server", "ownServer")
+        val RESOLVER = ExtensionKind("cuytv-plugin-resolver", "resolver")
+        val BIBLE_AUDIO = ExtensionKind("cuytv-plugin-biblia-audio", "bibleAudio")
+        val PUBLIC_RADIO = ExtensionKind("cuytv-plugin-radio-publica", "publicRadio")
+        val PUBLIC_TELEVISION = ExtensionKind("cuytv-plugin-tv-publica", "publicTelevision")
+        val VAMPI_TV = ExtensionKind("cuytv-plugin-vampi-tv", "vampiTv")
+        val PREMIUM_TV = ExtensionKind("cuytv-plugin-premium-tv", "premiumTv")
+        val DOCUMENTARIES = ExtensionKind("cuytv-plugin-documentales", "documentaries")
+        val CULTURE_AUDIO = ExtensionKind("cuytv-plugin-audio-cultural", "cultureAudio")
+
+        private val known = listOf(ARCHIVE_VIDEO, ARCHIVE_AUDIO, OWN_SERVER, RESOLVER, BIBLE_AUDIO, PUBLIC_RADIO, PUBLIC_TELEVISION, VAMPI_TV, PREMIUM_TV, DOCUMENTARIES, CULTURE_AUDIO).associateBy { it.id }
+        fun parse(id: String, type: String): ExtensionKind {
+            known[id]?.let { require(it.wireName == type); return it }
+            require(type == "liveCatalog" && id.matches(Regex("cuytv-plugin-[a-z0-9-]{1,48}"))) { "Tipo de plugin incompatible" }
+            return ExtensionKind(id, type)
+        }
+    }
 
     val community get() = this !in setOf(ARCHIVE_VIDEO, ARCHIVE_AUDIO, OWN_SERVER, RESOLVER)
     val licensedArchive get() = this in setOf(ARCHIVE_VIDEO, ARCHIVE_AUDIO, BIBLE_AUDIO, DOCUMENTARIES, CULTURE_AUDIO)
@@ -59,9 +68,7 @@ internal data class Extension(
 
     companion object {
         fun parse(json: JSONObject): Extension {
-            val kind = ExtensionKind.entries.firstOrNull { it.id == json.getString("id") }
-                ?: error("Identificador desconocido")
-            require(json.getString("kind") == kind.wireName) { "Tipo de plugin incompatible" }
+            val kind = ExtensionKind.parse(json.getString("id"), json.getString("kind"))
             val name = json.getString("name")
             val description = json.getString("description")
             require(name.isNotBlank() && name.length <= 80 && description.isNotBlank() && description.length <= 300)
@@ -75,6 +82,7 @@ internal data class Extension(
                 configured
             } else emptySet()
             val digest = json.optString("catalogSha256").takeIf(String::isNotBlank)
+            require(kind.wireName != "liveCatalog" || digest != null)
             require(digest == null || (kind.community && digest.matches(Regex("[a-f0-9]{64}")))) {
                 "Huella inválida del catálogo."
             }
@@ -105,7 +113,7 @@ internal data class ExtensionChannel(val revision: Long, val extensions: List<Ex
             require(index.getInt("apiVersion") == 35) { "API de plugins incompatible" }
             val revision = index.getLong("revision")
             val plugins = index.getJSONArray("plugins")
-            require(revision in 1..9_007_199_254_740_991L && plugins.length() in 1..ExtensionKind.entries.size)
+            require(revision in 1..9_007_199_254_740_991L && plugins.length() in 1..128)
             val extensions = List(plugins.length()) { Extension.parse(plugins.getJSONObject(it)) }
             require(extensions.map { it.kind }.distinct().size == extensions.size) { "Plugins duplicados" }
             return ExtensionChannel(revision, extensions)

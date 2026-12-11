@@ -44,15 +44,13 @@ internal class TelegramAuth(private val context: Context) {
     }
 
     fun botUsername(): String {
-        val connection = URL("https://raw.githubusercontent.com/thevidarthe/cuytv-android/main/telegram-bot/activation.txt").openConnection() as HttpURLConnection
-        connection.connectTimeout = 5000
-        connection.readTimeout = 5000
-        connection.instanceFollowRedirects = false
-        return try {
-            require(connection.responseCode == 200)
-            val config = connection.inputStream.bufferedReader().use { it.readLine() }
-            signedClaims(config, "bot").getString("username").also { require(it.matches(Regex("[A-Za-z0-9_]{5,32}"))) }
-        } finally { connection.disconnect() }
+        val request = okhttp3.Request.Builder()
+            .url("https://raw.githubusercontent.com/thevidarthe/cuytv-android/main/telegram-bot/activation.txt").build()
+        return CuyNetwork.client(context).newBuilder().followRedirects(false).build().newCall(request).execute().use {
+            require(it.code == 200)
+            val config = it.peekBody(4097).string().trim()
+            signedClaims(config, "bot").getString("username").also { name -> require(name.matches(Regex("[A-Za-z0-9_]{5,32}"))) }
+        }
     }
 
     fun verify(value: String): Pair<String, String?> {

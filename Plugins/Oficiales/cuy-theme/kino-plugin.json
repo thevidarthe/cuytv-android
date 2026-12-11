@@ -1,77 +1,22 @@
 {
   "id": "cuy-theme",
-  "name": "Cuy TV Theme",
-  "description": "Temas visuales y personalizaciÃ³n de apariencia para Cuy TV",
+  "name": "Cuy Tema",
+  "description": "Paletas Andino y Noche para el fondo y las superficies de Cuy TV.",
   "version": "1.1.0",
   "apiVersion": 35,
   "entry": "plugin.js",
-  "icon": "icon.png",
   "capabilities": [
-    "screen",
     "themes"
   ],
   "categories": [
-    "themes"
-  ],
-  "requires": [
-    "screen",
-    "library"
+    "appearance"
   ],
   "provides": {
-    "theme": {
-      "summary": "Temas visuales Cuy TV",
-      "calls": {
-        "theme.apply": {
-          "in": {
-            "primaryColor": "string?",
-            "secondaryColor": "string?",
-            "backgroundColor": "string?",
-            "surfaceColor": "string?",
-            "accentColor": "string?"
-          },
-          "out": {
-            "success": "boolean",
-            "themeApplied": "object"
-          }
-        },
-        "theme.getCurrent": {
-          "in": {},
-          "out": "object"
-        }
-      }
-    }
-  },
-  "theme": {
-    "primaryColor": "#8B4513",
-    "secondaryColor": "#A0522D",
-    "backgroundColor": "#1A1A10",
-    "surfaceColor": "#25251F",
-    "onPrimary": "#FFFFFF",
-    "onSurface": "#E8E4DC",
-    "accentColor": "#D2691E",
-    "errorColor": "#FF6B6B",
-    "successColor": "#3CB371",
-    "warningColor": "#FFD35F"
-  },
-  "settings": [
-    {
-      "key": "theme_mode",
-      "type": "toggle",
-      "default": true,
-      "label": "Tema Cuy TV Brown",
-      "hint": "Usar paleta de colores oficial de Cuy TV"
-    }
-  ],
-  "identity": {
-    "providers": [
-      "anonymous"
-    ],
-    "defaultProvider": "anonymous",
-    "sessionTimeoutMinutes": 43200,
-    "rememberMeDefault": true
+    "theme.apply": true,
+    "theme.getCurrent": true
   },
   "signature": {
-    "authorKey": "CUV-THEME-KEY-2024",
-    "value": "MEQCIEtNzK1dpS6iN3ps/0II0xvhVh1S1XAKgGr4jspU3HUuAiB91DOZ5mZUoZEvb0ztMAvNHDiRgatVC+wbVMkoxn193Q=="
+    "algorithm": "SHA256withECDSA",
+    "authorKey": "571bdbbd69e197b40d8361fa86fe3018a02ad41f20bbe9a53f6ddefc7d29fe1f"
   }
 }

@@ -47,9 +47,10 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.lifecycle.viewmodel.compose.viewModel
 
-private val NightTheme = compositionLocalOf { false }
-internal val Canvas: Color @Composable get() = if (NightTheme.current) Color(0xFF101222) else Color(0xFF101C1B)
-internal val Panel: Color @Composable get() = if (NightTheme.current) Color(0xFF202440) else Color(0xFF182A27)
+private val DefaultPalette = Color(0xFF101C1B) to Color(0xFF182A27)
+private val PluginPalette = compositionLocalOf { DefaultPalette }
+internal val Canvas: Color @Composable get() = PluginPalette.current.first
+internal val Panel: Color @Composable get() = PluginPalette.current.second
 private val Brown = Color(0xFF95613B)
 private val CuyOrange = Color(0xFFE8A85E)
 internal val Amber = Color(0xFFF7C575)
@@ -64,7 +65,15 @@ class MainActivity : ComponentActivity() {
         setContent {
             val model: CuyViewModel = viewModel()
             var theme by remember { mutableStateOf(model.themeName()) }
-            CompositionLocalProvider(NightTheme provides (theme == "Noche")) {
+            val installed by model.plugins.collectAsState()
+            val palette = remember(installed, theme) {
+                val colors = model.pluginAction("cuy-theme", "theme.getCurrent", mapOf("name" to theme))
+                if (colors == null) DefaultPalette else runCatching {
+                    Color(android.graphics.Color.parseColor(colors.getString("background"))) to
+                        Color(android.graphics.Color.parseColor(colors.getString("surface")))
+                }.getOrDefault(DefaultPalette)
+            }
+            CompositionLocalProvider(PluginPalette provides palette) {
             MaterialTheme(colorScheme = darkColorScheme(
                 primary = Amber,
                 secondaryContainer = Selected,
@@ -244,6 +253,7 @@ private fun CuyApp(model: CuyViewModel = viewModel(), store: ExtensionStoreModel
                         }
                         section == Section.SETTINGS -> {
                             item { Heading("Ajustes") }
+                            item { DnsSettings() }
                             if (official.any { it.id == "cuy-theme" }) item {
                                 Column {
                                     Text("Cuy Tema · $theme")
@@ -600,8 +610,16 @@ private fun TelegramPanel(model: CuyViewModel, close: () -> Unit) {
     Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
         Text("Vinculación con Telegram", fontWeight = FontWeight.Bold)
         if (bot != null) CuyButton("Abrir bot de Cuy TV", {
-            val uri = android.net.Uri.parse("https://t.me/$bot?start=" + model.telegramChallenge())
-            runCatching { context.startActivity(android.content.Intent(android.content.Intent.ACTION_VIEW, uri)) }
+            val challenge = model.telegramChallenge()
+            val native = android.net.Uri.Builder().scheme("tg").authority("resolve")
+                .appendQueryParameter("domain", bot).appendQueryParameter("start", challenge).build()
+            val intent = android.content.Intent(android.content.Intent.ACTION_VIEW, native)
+            try {
+                context.startActivity(intent)
+            } catch (_: android.content.ActivityNotFoundException) {
+                val web = android.net.Uri.parse("https://t.me/$bot?start=$challenge")
+                context.startActivity(android.content.Intent(android.content.Intent.ACTION_VIEW, web))
+            }
         }) else if (checked) Text("El bot aún no está disponible. Si ya lo administras, envíale el comando de vinculación.")
         CuyButton("Copiar comando /linkaccount", {
             clipboard.setText(androidx.compose.ui.text.AnnotatedString("/linkaccount " + model.telegramChallenge()))

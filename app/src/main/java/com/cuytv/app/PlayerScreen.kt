@@ -30,7 +30,10 @@ internal fun PlayerScreen(film: Film, position: Long, onBack: () -> Unit, savePo
     val save by rememberUpdatedState(savePosition)
     var failed by remember(film.id) { mutableStateOf(false) }
     val player = remember(film.id) {
-        ExoPlayer.Builder(context).setSeekBackIncrementMs(10_000)
+        val http = androidx.media3.datasource.okhttp.OkHttpDataSource.Factory(CuyNetwork.client(context))
+        val data = androidx.media3.datasource.DefaultDataSource.Factory(context, http)
+        val media = androidx.media3.exoplayer.source.DefaultMediaSourceFactory(context).setDataSourceFactory(data)
+        ExoPlayer.Builder(context).setMediaSourceFactory(media).setSeekBackIncrementMs(10_000)
             .setSeekForwardIncrementMs(10_000).build().apply {
                 setMediaItem(MediaItem.fromUri(film.url), position)
                 prepare()
@@ -96,7 +99,7 @@ internal fun PlayerScreen(film: Film, position: Long, onBack: () -> Unit, savePo
             )
             if (failed) {
                 Column(Modifier.background(Canvas).padding(16.dp), horizontalAlignment = Alignment.CenterHorizontally) {
-                    Text("No se pudo reproducir el fragmento.")
+                    Text("No se pudo reproducir esta señal o archivo.")
                     CuyButton("Reintentar", {
                         failed = false
                         player.prepare()

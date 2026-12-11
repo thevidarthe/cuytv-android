@@ -31,6 +31,9 @@ android {
 }
 
 dependencies {
+    implementation("com.squareup.okhttp3:okhttp-dnsoverhttps:4.12.0")
+    implementation("androidx.media3:media3-datasource-okhttp:1.5.1")
+    implementation("org.jsoup:jsoup:1.18.3")
     implementation("org.mozilla:rhino:1.7.15")
     implementation(platform("androidx.compose:compose-bom:2024.12.01"))
     implementation("androidx.compose.material3:material3")
