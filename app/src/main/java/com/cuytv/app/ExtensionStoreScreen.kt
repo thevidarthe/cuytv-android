@@ -1,0 +1,248 @@
+package com.cuytv.app
+
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.foundation.background
+import androidx.compose.foundation.border
+import androidx.compose.foundation.horizontalScroll
+import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.lazy.LazyListScope
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.*
+import androidx.compose.runtime.*
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import java.text.Normalizer
+
+private enum class ShopCategory(val title: String) {
+    ALL("Todos"), VIDEO("Video"), AUDIO("Audio"), LIVE("En vivo"), TOOLS("Utilidades")
+}
+
+private val ExtensionKind.category: ShopCategory
+    get() = when (this) {
+        ExtensionKind.ARCHIVE_VIDEO -> ShopCategory.VIDEO
+        ExtensionKind.ARCHIVE_AUDIO, ExtensionKind.BIBLE_AUDIO -> ShopCategory.AUDIO
+        ExtensionKind.OWN_SERVER, ExtensionKind.PUBLIC_RADIO -> ShopCategory.LIVE
+        ExtensionKind.RESOLVER -> ShopCategory.TOOLS
+    }
+
+private val ExtensionKind.hasCollection: Boolean
+    get() = this == ExtensionKind.ARCHIVE_VIDEO || this == ExtensionKind.ARCHIVE_AUDIO || community
+
+private val ExtensionKind.symbol: String
+    get() = when (this) {
+        ExtensionKind.ARCHIVE_VIDEO -> "▶"
+        ExtensionKind.ARCHIVE_AUDIO, ExtensionKind.BIBLE_AUDIO, ExtensionKind.PUBLIC_RADIO -> "♫"
+        ExtensionKind.OWN_SERVER -> "≋"
+        ExtensionKind.RESOLVER -> "↗"
+    }
+
+internal fun LazyListScope.extensionStore(
+    state: ExtensionStoreState,
+    model: ExtensionStoreModel,
+    onPlayLink: (String) -> Unit,
+    onOpenCatalog: (ExtensionKind) -> Unit
+) {
+    item("shop") {
+        ExtensionDirectory(state, model, onPlayLink, onOpenCatalog)
+    }
+}
+
+@Composable
+private fun ExtensionDirectory(
+    state: ExtensionStoreState,
+    model: ExtensionStoreModel,
+    onPlayLink: (String) -> Unit,
+    onOpenCatalog: (ExtensionKind) -> Unit
+) {
+    var directory by rememberSaveable { mutableStateOf("Explorar") }
+    var category by rememberSaveable { mutableStateOf(ShopCategory.ALL) }
+    var query by rememberSaveable { mutableStateOf("") }
+    LaunchedEffect(state.busy) { if (!state.busy) model.checkWhenOpened() }
+
+    val catalog = (state.available + state.installed.values.map { it.extension }).distinctBy { it.kind }
+    val search = normalized(query)
+    val entries = catalog.filter { available ->
+        (directory != "Instalados" || state.installed.containsKey(available.kind)) &&
+            (directory != "Comunidad" || available.kind.community) &&
+            (category == ShopCategory.ALL || category == available.kind.category) &&
+            normalized(available.name + " " + available.description + " " + available.kind.category.title).contains(search)
+    }
+    Column(verticalArrangement = Arrangement.spacedBy(14.dp)) {
+        Text("Plugins", fontWeight = FontWeight.ExtraBold, fontSize = 31.sp, color = Paper)
+        Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            listOf("Explorar", "Comunidad", "Instalados").forEach { tab ->
+                FilterChip(directory == tab, { directory = tab; category = ShopCategory.ALL }, label = {
+                    Text(if (tab == "Instalados") "Instalados (${state.installed.size})" else tab)
+                })
+            }
+        }
+        OutlinedTextField(query, { query = it }, label = { Text("Buscar plugins") }, singleLine = true,
+            modifier = Modifier.fillMaxWidth(), shape = RoundedCornerShape(14.dp))
+        Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            ShopCategory.entries.forEach { type ->
+                FilterChip(category == type, { category = type }, label = { Text(type.title) })
+            }
+        }
+        if (state.busy) LinearProgressIndicator(Modifier.fillMaxWidth())
+        state.status?.let { Text(it, color = Muted, style = MaterialTheme.typography.bodySmall) }
+        if (directory == "Instalados") {
+            TextButton(onClick = { model.refresh() }, enabled = !state.busy) { Text("Buscar actualizaciones") }
+        }
+        if (entries.isEmpty() && !state.busy) Text(
+            if (directory == "Instalados" && state.installed.isEmpty()) "Tus plugins instalados aparecerán aquí." else "Sin resultados.",
+            color = Muted
+        )
+        entries.forEach { available ->
+            key(available.kind) {
+                ExtensionCard(available, state.installed[available.kind], state.busy, model, onPlayLink, onOpenCatalog)
+            }
+        }
+    }
+}
+
+@Composable
+private fun ExtensionCard(
+    available: Extension,
+    installed: InstalledExtension?,
+    busy: Boolean,
+    model: ExtensionStoreModel,
+    onPlayLink: (String) -> Unit,
+    onOpenCatalog: (ExtensionKind) -> Unit
+) {
+    var configure by rememberSaveable { mutableStateOf(false) }
+    var confirmRemove by rememberSaveable { mutableStateOf(false) }
+    val canUpdate = installed != null && available.version > installed.extension.version
+    val current = installed?.extension ?: available
+    val shape = RoundedCornerShape(16.dp)
+    Card(shape = shape, modifier = Modifier.fillMaxWidth().border(1.dp, Outline, shape),
+        colors = CardDefaults.cardColors(containerColor = Panel)) {
+        Column(Modifier.fillMaxWidth().padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+            Row(horizontalArrangement = Arrangement.spacedBy(13.dp), verticalAlignment = Alignment.CenterVertically) {
+                Box(Modifier.size(48.dp).background(Amber.copy(alpha = 0.12f), RoundedCornerShape(11.dp)),
+                    contentAlignment = Alignment.Center) {
+                    Text(current.kind.symbol, color = Amber, fontSize = 23.sp, fontWeight = FontWeight.Medium)
+                }
+                Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(3.dp)) {
+                    Text(current.name, fontWeight = FontWeight.Bold, style = MaterialTheme.typography.titleMedium)
+                    Text("${current.kind.category.title} · " + when {
+                        installed == null -> "Disponible ${available.version}"
+                        canUpdate -> "${current.version} · Actualización ${available.version}"
+                        else -> "Instalado ${current.version}"
+                    }, color = if (canUpdate) Amber else Muted, style = MaterialTheme.typography.bodySmall)
+                }
+            }
+            Text(current.description, color = Muted, style = MaterialTheme.typography.bodyMedium)
+            Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
+                when {
+                    installed == null || canUpdate -> CuyButton(if (installed == null) "Instalar" else "Actualizar",
+                        { model.install(available.kind) }, enabled = !busy)
+                    installed.items.isNotEmpty() -> CuyButton("Abrir biblioteca", { onOpenCatalog(current.kind) })
+                    current.kind.hasCollection -> CuyButton("Cargar selección",
+                        { model.loadIncludedCollection(current.kind) }, enabled = !busy)
+                    else -> CuyButton("Abrir", { configure = true }, enabled = !busy)
+                }
+                if (installed != null) TextButton(onClick = { configure = true }, enabled = !busy) {
+                    Text("Gestionar")
+                }
+            }
+        }
+    }
+    if (installed != null && configure) {
+        ExtensionSettings(installed, busy, model, onPlayLink, onDismiss = { configure = false },
+            onRemove = { configure = false; confirmRemove = true })
+    }
+    if (confirmRemove) {
+        AlertDialog(
+            onDismissRequest = { confirmRemove = false },
+            title = { Text("Quitar ${current.name}") },
+            text = { Text("Se eliminará el plugin y su catálogo importado de este dispositivo.") },
+            confirmButton = {
+                TextButton(enabled = !busy, onClick = {
+                    confirmRemove = false
+                    model.remove(current.kind)
+                }) { Text("Quitar plugin") }
+            },
+            dismissButton = { TextButton(onClick = { confirmRemove = false }) { Text("Cancelar") } }
+        )
+    }
+}
+
+@Composable
+private fun ExtensionSettings(
+    installed: InstalledExtension,
+    busy: Boolean,
+    model: ExtensionStoreModel,
+    onPlayLink: (String) -> Unit,
+    onDismiss: () -> Unit,
+    onRemove: () -> Unit
+) {
+    val kind = installed.extension.kind
+    val playlistPicker = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { source ->
+        if (source != null) {
+            model.importPlaylist(source)
+            onDismiss()
+        }
+    }
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        title = { Text(installed.extension.name) },
+        text = {
+            Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                if (kind == ExtensionKind.RESOLVER) {
+                    ResolverForm { address -> onDismiss(); onPlayLink(address) }
+                } else if (kind.community) {
+                    Text(installed.extension.description)
+                } else {
+                    CatalogForm(installed, busy) { address -> model.importCatalog(kind, address); onDismiss() }
+                    if (kind == ExtensionKind.OWN_SERVER) {
+                        CuyButton("Elegir archivo M3U", { playlistPicker.launch(arrayOf("*/*")) },
+                            primary = false, enabled = !busy)
+                    }
+                }
+            }
+        },
+        confirmButton = { TextButton(onClick = onDismiss) { Text("Cerrar") } },
+        dismissButton = { TextButton(onClick = onRemove, enabled = !busy) { Text("Quitar") } }
+    )
+}
+
+@Composable
+private fun CatalogForm(installed: InstalledExtension, busy: Boolean, onImport: (String) -> Unit) {
+    var address by rememberSaveable(installed.endpoint) { mutableStateOf(installed.endpoint) }
+    OutlinedTextField(
+        address, { address = it }, label = {
+            Text(if (installed.extension.kind == ExtensionKind.OWN_SERVER) "URL HTTPS de JSON o M3U"
+                else "Catálogo propio (opcional)")
+        },
+        modifier = Modifier.fillMaxWidth(), singleLine = true
+    )
+    CuyButton("Importar catálogo", { onImport(address) }, enabled = address.isNotBlank() && !busy)
+}
+
+@Composable
+private fun ResolverForm(onPlayLink: (String) -> Unit) {
+    var address by rememberSaveable { mutableStateOf("") }
+    var invalid by rememberSaveable { mutableStateOf(false) }
+    OutlinedTextField(
+        address, { address = it; invalid = false }, label = { Text("Enlace directo HTTPS") },
+        modifier = Modifier.fillMaxWidth(), singleLine = true, isError = invalid,
+        supportingText = if (invalid) {
+            { Text("Usa un enlace MP4, HLS, DASH, WebM, MP3, M4A, Ogg, AAC, WAV o FLAC.") }
+        } else null
+    )
+    CuyButton("Abrir enlace", {
+        val film = directFilm(address)
+        invalid = film == null
+        if (film != null) onPlayLink(film.url)
+    }, enabled = address.isNotBlank())
+}
+
+private val marks = Regex("\\p{M}+")
+private fun normalized(text: String): String = Normalizer.normalize(text.trim().lowercase(), Normalizer.Form.NFD)
+    .replace(marks, "")

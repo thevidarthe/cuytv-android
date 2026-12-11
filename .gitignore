@@ -1,0 +1,20 @@
+.gradle/
+.idea/
+**/build/
+local.properties
+*.jks
+*.keystore
+.env
+google-services.json
+.kotlin/
+/Extraido/
+/Backups/
+/Configuracion/
+/Documentos/
+/Documentos-ES/
+/Intrucciones REA Completa/
+/Pruebas/Dispositivos-Real/
+/Repositorios/
+*.pem
+*.p12
+*.pfx

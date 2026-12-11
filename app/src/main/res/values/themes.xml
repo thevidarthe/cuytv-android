@@ -1,0 +1,39 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Tema base Cuy TV - oscuro (framework, sin dependencias Material XML) -->
+    <style name="Theme.CuyTV" parent="android:style/Theme.Material.NoActionBar">
+        <!-- Colores de status bar -->
+        <item name="android:statusBarColor">#1A1A10</item>
+        <item name="android:navigationBarColor">#1A1A10</item>
+
+        <!-- Color primary application -->
+        <item name="android:colorPrimary">@color/cuytv_primary</item>
+        <item name="android:colorPrimaryDark">#70400F</item>
+        <item name="android:colorAccent">@color/cuytv_accent</item>
+
+        <!-- Color surface y background -->
+        <item name="android:windowBackground">@color/cuytv_background</item>
+        <item name="android:colorBackgroundFloating">@color/cuytv_background</item>
+    </style>
+
+    <!-- Estilo base Cuy TV -->
+    <style name="Widget.CuyTV" parent="" />
+
+    <!-- Estilo para tarjetas simples -->
+    <style name="Widget.CuyTV.CardView">
+        <item name="android:background">@color/cuytv_surface</item>
+    </style>
+
+    <!-- Estilo para TextViews de título de fila -->
+    <style name="Widget.CuyTV.FilaTitulo">
+        <item name="android:textColor">@color/cuytv_onsurface</item>
+        <item name="android:textSize">18sp</item>
+        <item name="android:textStyle">bold</item>
+    </style>
+
+    <!-- Estilo para descripciones -->
+    <style name="Widget.CuyTV.Descripcion">
+        <item name="android:textColor">@color/cuytv_text_hint</item>
+        <item name="android:textSize">14sp</item>
+    </style>
+</resources>

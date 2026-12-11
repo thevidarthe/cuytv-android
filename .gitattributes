@@ -1,0 +1,5 @@
+/Plugins/Base/cuy-tv-base/kino-plugin.json -text
+/Plugins/Base/cuy-tv-base/plugin.js -text
+/Plugins/Base/cuy-tv-base/catalog.json -text
+/gradlew text eol=lf
+app/src/main/assets/cuy-tv-base/* -text whitespace=cr-at-eol

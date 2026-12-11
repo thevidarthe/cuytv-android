@@ -1,0 +1,43 @@
+{
+  "id": "cuy-tv-base",
+  "name": "Cine abierto",
+  "version": "1.1.0",
+  "items": [
+    {
+      "id": "sintel",
+      "title": "Sintel",
+      "year": 2010,
+      "overview": "Una joven guerrera busca a un dragón perdido a través de montañas y tierras desconocidas.",
+      "ref": "cuy-tv-base/sintel",
+      "kind": "movie",
+      "genres": [
+        "Fantasía"
+      ],
+      "videoUrl": "asset:///sintel.mp4"
+    },
+    {
+      "id": "big-buck-bunny",
+      "title": "Big Buck Bunny",
+      "year": 2008,
+      "overview": "Un conejo tranquilo cambia de planes cuando tres habitantes del bosque se dedican a molestarlo.",
+      "ref": "cuy-tv-base/big-buck-bunny",
+      "kind": "movie",
+      "genres": [
+        "Animación"
+      ],
+      "videoUrl": "asset:///bigbuckbunny.mp4"
+    },
+    {
+      "id": "tears-of-steel",
+      "title": "Tears of Steel",
+      "year": 2012,
+      "overview": "En un Ámsterdam futurista, un equipo intenta reescribir un recuerdo para salvar la ciudad.",
+      "ref": "cuy-tv-base/tears-of-steel",
+      "kind": "movie",
+      "genres": [
+        "Ciencia ficción"
+      ],
+      "videoUrl": "asset:///tearsofsteel.mp4"
+    }
+  ]
+}

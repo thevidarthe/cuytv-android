@@ -1,0 +1,165 @@
+{
+  "cuytv-plugin-archive": [
+    {
+      "id": "great-train-robbery-1903",
+      "title": "El gran robo del tren",
+      "kind": "movie",
+      "year": 1903,
+      "genres": [
+        "Cine mudo"
+      ],
+      "overview": "Un grupo de asaltantes toma un tren en este cortometraje de Edwin S. Porter.",
+      "credit": "Edwin S. Porter · Edison Manufacturing Company · Internet Archive",
+      "license": "PDM-1.0",
+      "videoUrl": "https://archive.org/download/the-great-train-robbery-1903_202605/The_Great_Train_Robbery_%281903%29.mp4"
+    }
+  ],
+  "cuytv-plugin-archive-audio": [
+    {
+      "id": "lazarillo-prologo",
+      "title": "Lazarillo de Tormes · Prólogo y tratado primero",
+      "kind": "audio",
+      "genres": [
+        "Audiolibros"
+      ],
+      "overview": "Primera parte de la novela picaresca anónima, narrada en español.",
+      "credit": "Lectura de Tux para LibriVox · Internet Archive",
+      "license": "PDM-1.0",
+      "videoUrl": "https://archive.org/download/lazarillo_0912_librivox/Lazarillo_de_Tormes_1_anonimo.mp3"
+    },
+    {
+      "id": "amor-por-anexins",
+      "title": "Amor por Anexins",
+      "kind": "audio",
+      "genres": [
+        "Teatro leído"
+      ],
+      "overview": "Comedia breve en portugués de Artur de Azevedo.",
+      "credit": "Matt, Leni y Vicente Costa Filho para LibriVox · Internet Archive",
+      "license": "PDM-1.0",
+      "videoUrl": "https://archive.org/download/amor_por_anexins_1005_librivox/amorporanexins_azevedo.mp3"
+    }
+  ],
+  "cuytv-plugin-biblia-audio": [
+    {
+      "id": "genesis-01",
+      "title": "Génesis · Capítulos 1–8",
+      "kind": "audio",
+      "genres": [
+        "Biblia en audio"
+      ],
+      "overview": "Reina-Valera Antigua, leída en español.",
+      "credit": "Elsa Gallo · LibriVox",
+      "license": "PDM-1.0",
+      "videoUrl": "https://archive.org/download/bible_rv1909_genesis_1311_librivox/genesis_01_rv1909_128kb.mp3"
+    },
+    {
+      "id": "genesis-02",
+      "title": "Génesis · Capítulos 9–17",
+      "kind": "audio",
+      "genres": [
+        "Biblia en audio"
+      ],
+      "overview": "Reina-Valera Antigua, leída en español.",
+      "credit": "Elsa Gallo · LibriVox",
+      "license": "PDM-1.0",
+      "videoUrl": "https://archive.org/download/bible_rv1909_genesis_1311_librivox/genesis_02_rv1909_128kb.mp3"
+    },
+    {
+      "id": "genesis-03",
+      "title": "Génesis · Capítulos 18–23",
+      "kind": "audio",
+      "genres": [
+        "Biblia en audio"
+      ],
+      "overview": "Reina-Valera Antigua, leída en español.",
+      "credit": "Elsa Gallo · LibriVox",
+      "license": "PDM-1.0",
+      "videoUrl": "https://archive.org/download/bible_rv1909_genesis_1311_librivox/genesis_03_rv1909_128kb.mp3"
+    },
+    {
+      "id": "genesis-04",
+      "title": "Génesis · Capítulos 24–28",
+      "kind": "audio",
+      "genres": [
+        "Biblia en audio"
+      ],
+      "overview": "Reina-Valera Antigua, leída en español.",
+      "credit": "Elsa Gallo · LibriVox",
+      "license": "PDM-1.0",
+      "videoUrl": "https://archive.org/download/bible_rv1909_genesis_1311_librivox/genesis_04_rv1909_128kb.mp3"
+    },
+    {
+      "id": "genesis-05",
+      "title": "Génesis · Capítulos 29–33",
+      "kind": "audio",
+      "genres": [
+        "Biblia en audio"
+      ],
+      "overview": "Reina-Valera Antigua, leída en español.",
+      "credit": "Elsa Gallo · LibriVox",
+      "license": "PDM-1.0",
+      "videoUrl": "https://archive.org/download/bible_rv1909_genesis_1311_librivox/genesis_05_rv1909_128kb.mp3"
+    },
+    {
+      "id": "genesis-06",
+      "title": "Génesis · Capítulos 34–39",
+      "kind": "audio",
+      "genres": [
+        "Biblia en audio"
+      ],
+      "overview": "Reina-Valera Antigua, leída en español.",
+      "credit": "Elsa Gallo · LibriVox",
+      "license": "PDM-1.0",
+      "videoUrl": "https://archive.org/download/bible_rv1909_genesis_1311_librivox/genesis_06_rv1909_128kb.mp3"
+    },
+    {
+      "id": "genesis-07",
+      "title": "Génesis · Capítulos 40–44",
+      "kind": "audio",
+      "genres": [
+        "Biblia en audio"
+      ],
+      "overview": "Reina-Valera Antigua, leída en español.",
+      "credit": "Elsa Gallo · LibriVox",
+      "license": "PDM-1.0",
+      "videoUrl": "https://archive.org/download/bible_rv1909_genesis_1311_librivox/genesis_07_rv1909_128kb.mp3"
+    },
+    {
+      "id": "genesis-08",
+      "title": "Génesis · Capítulos 45–50",
+      "kind": "audio",
+      "genres": [
+        "Biblia en audio"
+      ],
+      "overview": "Reina-Valera Antigua, leída en español.",
+      "credit": "Elsa Gallo · LibriVox",
+      "license": "PDM-1.0",
+      "videoUrl": "https://archive.org/download/bible_rv1909_genesis_1311_librivox/genesis_08_rv1909_128kb.mp3"
+    }
+  ],
+  "cuytv-plugin-radio-publica": [
+    {
+      "id": "radio-nacional",
+      "title": "Radio Nacional de Colombia",
+      "kind": "radio",
+      "genres": [
+        "Radio pública de Colombia"
+      ],
+      "overview": "Actualidad, música y cultura de las regiones.",
+      "credit": "RTVC",
+      "videoUrl": "https://streaming.rtvc.gov.co/Radio_Radionacional/Radionacional.stream/playlist.m3u8"
+    },
+    {
+      "id": "radionica",
+      "title": "Radiónica",
+      "kind": "radio",
+      "genres": [
+        "Radio pública de Colombia"
+      ],
+      "overview": "Música, cultura y programación juvenil.",
+      "credit": "RTVC",
+      "videoUrl": "https://streaming.rtvc.gov.co/Radio_Radionica/Radionica.stream/playlist.m3u8"
+    }
+  ]
+}

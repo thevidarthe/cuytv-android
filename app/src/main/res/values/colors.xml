@@ -1,0 +1,19 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Colores Cuy TV Official - Paleta Brown -->
+    <color name="cuytv_primary">#8B4513</color>
+    <color name="cuytv_secondary">#A0522D</color>
+    <color name="cuytv_background">#1A1A10</color>
+    <color name="cuytv_surface">#25251F</color>
+    <color name="cuytv_onprimary">#FFFFFF</color>
+    <color name="cuytv_onsurface">#E8E4DC</color>
+    <color name="cuytv_accent">#D2691E</color>
+    <color name="cuytv_error">#FF6B6B</color>
+    <color name="cuytv_success">#3CB371</color>
+    <color name="cuytv_warning">#FFD35F</color>
+
+    <!-- Colores derivados -->
+    <color name="cuytv_divider">#3A3228</color>
+    <color name="cuytv_text_hint">#A0958A</color>
+    <color name="cuytv_background_app">#050505</color>
+</resources>
