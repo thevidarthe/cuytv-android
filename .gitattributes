@@ -3,3 +3,4 @@
 /Plugins/Base/cuy-tv-base/catalog.json -text
 /gradlew text eol=lf
 app/src/main/assets/community-catalogs/** -text
+/Plugins/Oficiales/** -text

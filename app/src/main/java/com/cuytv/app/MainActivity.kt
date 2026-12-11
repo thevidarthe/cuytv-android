@@ -27,6 +27,7 @@ import androidx.compose.material.icons.filled.PlayArrow
 import androidx.compose.material.icons.filled.Search
 import androidx.compose.runtime.*
 import androidx.compose.runtime.saveable.rememberSaveable
+import kotlinx.coroutines.launch
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -101,7 +102,12 @@ private fun CuyApp(model: CuyViewModel = viewModel(), store: ExtensionStoreModel
     var directAddress by rememberSaveable { mutableStateOf<String?>(null) }
     var librarySource by rememberSaveable { mutableStateOf<ExtensionKind?>(null) }
     var libraryReturn by rememberSaveable { mutableStateOf(Section.PLUGINS) }
-    val imported = extensions.films
+    var showSettingsTelegram by remember { mutableStateOf(false) }
+    var settingsTelegramCode by remember { mutableStateOf<String?>(null) }
+    val settingsIdentity by model.identity.collectAsState()
+    val scope = rememberCoroutineScope()
+    val pluginFilms by model.catalog.collectAsState()
+    val imported = extensions.films + pluginFilms
     val live = imported.filter(Film::live)
     val source = librarySource?.let { extensions.installed[it] }
     val film = imported.firstOrNull { it.id == selected }
@@ -231,10 +237,54 @@ private fun CuyApp(model: CuyViewModel = viewModel(), store: ExtensionStoreModel
                         }
                         section == Section.SETTINGS -> {
                             item { Heading("Ajustes") }
-                            item { Text("Perfil invitado", fontWeight = FontWeight.Bold) }
+                            item {
+                                Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                                    Text(if (settingsIdentity.isAuthenticated) "Cuenta vinculada" else "Perfil",
+                                        fontWeight = FontWeight.Bold)
+                                    Text(when {
+                                        settingsIdentity.type == "telegram" ->
+                                            "Telegram: ${settingsIdentity.telegramUsername ?: settingsIdentity.telegramId ?: "..."}"
+                                        settingsIdentity.type == "email" -> settingsIdentity.userId ?: "..."
+                                        settingsIdentity.userId != null -> "Invitado en este dispositivo"
+                                        else -> "Sin perfil local"
+                                    }, color = Muted, style = MaterialTheme.typography.bodySmall)
+                                }
+                            }
                             item { Text("Tu lista y tu progreso se guardan en este dispositivo.", color = Muted) }
                             item { Text("Cuy TV ${BuildConfig.VERSION_NAME}", color = Muted) }
+                            if (settingsIdentity.userId == null) {
+                                item { CuyButton("Entrar como invitado",
+                                    { scope.launch { model.registerAnonymous() } }, primary = false) }
+                            }
+                            if (settingsIdentity.type == "anonymous" && !settingsIdentity.isAuthenticated) {
+                                item { CuyButton("Vincular Telegram", { showSettingsTelegram = true }, primary = false) }
+                            }
+                            if (settingsIdentity.userId != null) {
+                                item { CuyButton("Cerrar sesión", { scope.launch { model.logout() } }, primary = false) }
+                            }
                             item { DonationSection() }
+                            if (showSettingsTelegram) {
+                                item { SettingsTelegramDialog(
+                                    showDialog = showSettingsTelegram,
+                                    onDismiss = { showSettingsTelegram = false },
+                                    onGenerateCode = { telId, telUser ->
+                                        scope.launch {
+                                            val code = model.generateTelegramCode(telId, telUser)
+                                            settingsTelegramCode = code
+                                        }
+                                    }
+                                ) }
+                            }
+                            if (settingsTelegramCode != null) {
+                                item {
+                                    Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                                        Text("Código de vinculación:", fontWeight = FontWeight.Bold, color = Amber)
+                                        Text(settingsTelegramCode ?: "", fontWeight = FontWeight.Bold, color = Paper)
+                                        Text("Código local válido durante diez minutos. La verificación con Telegram está pendiente.",
+                                            color = Muted, style = MaterialTheme.typography.labelSmall)
+                                    }
+                                }
+                            }
                         }
                         section == Section.HOME -> {
                             homeCatalog(homeFilter, { homeFilter = it }, extensions, library,
@@ -534,5 +584,32 @@ internal fun CuyButton(
         contentPadding = PaddingValues(horizontal = 9.dp, vertical = 9.dp)
     ) {
         Text(text, maxLines = 1, overflow = TextOverflow.Ellipsis)
+    }
+}
+
+@Composable
+private fun SettingsTelegramDialog(
+    showDialog: Boolean,
+    onDismiss: () -> Unit,
+    onGenerateCode: (String, String?) -> Unit
+) {
+    if (!showDialog) return
+    var telId by remember { mutableStateOf("") }
+    var telUser by remember { mutableStateOf("") }
+    Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+        Heading("Vincular Telegram")
+        Text("Ingresa tu ID de Telegram y usuario para vincular tu cuenta.", color = Muted,
+            style = MaterialTheme.typography.bodySmall, maxLines = 2)
+        OutlinedTextField(telId, { telId = it },
+            label = { Text("ID de Telegram") }, singleLine = true, modifier = Modifier.fillMaxWidth())
+        OutlinedTextField(telUser, { telUser = it },
+            label = { Text("Usuario de Telegram (opcional)") }, singleLine = true, modifier = Modifier.fillMaxWidth())
+        Row(horizontalArrangement = Arrangement.End) {
+            CuyButton("Cancelar", { onDismiss() }, primary = false)
+            CuyButton("Generar código", {
+                onGenerateCode(telId.trim(), telUser.trim().ifEmpty { null })
+                onDismiss()
+            }, enabled = telId.trim().matches(Regex("[1-9][0-9]{0,18}")))
+        }
     }
 }

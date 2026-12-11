@@ -12,8 +12,8 @@ android {
         applicationId = "com.cuytv.app"
         minSdk = 24
         targetSdk = 34
-        versionCode = 8
-        versionName = "0.7.0"
+        versionCode = 9
+        versionName = "0.7.1"
     }
 
     buildFeatures {
@@ -26,9 +26,12 @@ android {
     }
     kotlinOptions { jvmTarget = "17" }
 
+    sourceSets.getByName("main").assets.srcDir(rootProject.file("Plugins/Oficiales"))
+
 }
 
 dependencies {
+    implementation("org.mozilla:rhino:1.7.15")
     implementation(platform("androidx.compose:compose-bom:2024.12.01"))
     implementation("androidx.compose.material3:material3")
     implementation("androidx.compose.material:material-icons-core")

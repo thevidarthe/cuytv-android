@@ -53,7 +53,7 @@ Invoke-Adb shell am start -S -W -n "$package/.MainActivity" | Out-Host
 $start = Get-Screen
 Tap-Label $start 'Ajustes'
 $settings = Get-Screen
-Assert-Label $settings 'Cuy TV 0.7.0'
+Assert-Label $settings 'Cuy TV 0.7.1'
 if (Find-Label $settings 'Cortos de demostración') { throw 'Ajustes aún ofrece los cortos retirados.' }
 Invoke-Adb shell input keyevent KEYCODE_BACK
 Tap-Label (Get-Screen) 'Plugins'
