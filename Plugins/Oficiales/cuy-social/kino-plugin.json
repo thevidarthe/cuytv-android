@@ -1,108 +1,106 @@
 {
-    "id":  "cuy-social",
-    "name":  "Cuy Social",
-    "description":  "Red social integrada: comentarios, valoraciones y seguimiento dentro de Cuy TV",
-    "version":  "1.0.0",
-    "apiVersion":  35,
-    "entry":  "plugin.js",
-    "icon":  "icon.png",
-    "capabilities":  [
-                         "identity",
-                         "social",
-                         "comments",
-                         "reviews",
-                         "notifications"
-                     ],
-    "categories":  [
-
-                   ],
-    "requires":  [
-                     "socket",
-                     "library",
-                     "notifications"
-                 ],
-    "provides":  {
-                     "social":  {
-                                    "summary":  "Interacciones y comunidad Cuy TV",
-                                    "calls":  {
-                                                  "postComment":  {
-                                                                      "in":  {
-                                                                                 "itemId":  "string",
-                                                                                 "text":  "string",
-                                                                                 "rating":  "number?"
-                                                                             },
-                                                                      "out":  {
-                                                                                  "commentId":  "string"
-                                                                              }
-                                                                  },
-                                                  "getFeed":  {
-                                                                  "in":  {
-                                                                             "page":  "number",
-                                                                             "perPage":  "number"
-                                                                         },
-                                                                  "out":  {
-                                                                              "comments":  "Comment[]",
-                                                                              "hasMore":  "boolean"
-                                                                          }
-                                                              },
-                                                  "likeContent":  {
-                                                                      "in":  {
-                                                                                 "itemId":  "string",
-                                                                                 "userId":  "string"
-                                                                             },
-                                                                      "out":  "boolean"
-                                                                  }
-                                              },
-                                    "types":  {
-                                                  "Comment":  {
-                                                                  "id":  "string",
-                                                                  "itemId":  "string",
-                                                                  "author":  "string",
-                                                                  "authorId":  "string?",
-                                                                  "text":  "string",
-                                                                  "createdAt":  "string",
-                                                                  "updatedAt":  "string?",
-                                                                  "rating":  "number?",
-                                                                  "likes":  "number",
-                                                                  "parentId":  "string?",
-                                                                  "childrenCount":  "number"
-                                                              }
-                                              }
-                                }
-                 },
-    "theme":  {
-                  "primaryColor":  "#8B4513",
-                  "secondaryColor":  "#A0522D",
-                  "backgroundColor":  "#1A1A10",
-                  "surfaceColor":  "#25251F",
-                  "onPrimary":  "#FFFFFF",
-                  "onSurface":  "#E8E4DC",
-                  "accentColor":  "#D2691E",
-                  "errorColor":  "#FF6B6B",
-                  "successColor":  "#3CB371",
-                  "warningColor":  "#FFD35F"
-              },
-    "settings":  [
-                     {
-                         "key":  "notifications_enabled",
-                         "type":  "toggle",
-                         "default":  true,
-                         "label":  "Notificaciones de comentarios",
-                         "hint":  "Recibir avisos cuando alguien comente tu contenido"
-                     }
-                 ],
-    "identity":  {
-                     "providers":  [
-                                       "telegram",
-                                       "email",
-                                       "anonymous"
-                                   ],
-                     "defaultProvider":  "anonymous",
-                     "sessionTimeoutMinutes":  43200,
-                     "rememberMeDefault":  true
-                 },
-    "signature":  {
-                      "authorKey":  "CUV-SOCIAL-KEY-2024",
-                      "value":  "MEUCIFnezWpxfStgimidNdsAkJtzoyb/g99nbVDvtg/Zc7qaAiEA31cUG3gVL4ROLQ+Q1ntUNqGhxRgrnyYzMly1etTINlk="
-                  }
+  "id": "cuy-social",
+  "name": "Cuy Social",
+  "description": "Red social integrada: comentarios, valoraciones y seguimiento dentro de Cuy TV",
+  "version": "1.1.0",
+  "apiVersion": 35,
+  "entry": "plugin.js",
+  "icon": "icon.png",
+  "capabilities": [
+    "identity",
+    "social",
+    "comments",
+    "reviews",
+    "notifications"
+  ],
+  "categories": [],
+  "requires": [
+    "socket",
+    "library",
+    "notifications"
+  ],
+  "provides": {
+    "social": {
+      "summary": "Interacciones y comunidad Cuy TV",
+      "calls": {
+        "postComment": {
+          "in": {
+            "itemId": "string",
+            "text": "string",
+            "rating": "number?"
+          },
+          "out": {
+            "commentId": "string"
+          }
+        },
+        "getFeed": {
+          "in": {
+            "page": "number",
+            "perPage": "number"
+          },
+          "out": {
+            "comments": "Comment[]",
+            "hasMore": "boolean"
+          }
+        },
+        "likeContent": {
+          "in": {
+            "itemId": "string",
+            "userId": "string"
+          },
+          "out": "boolean"
+        }
+      },
+      "types": {
+        "Comment": {
+          "id": "string",
+          "itemId": "string",
+          "author": "string",
+          "authorId": "string?",
+          "text": "string",
+          "createdAt": "string",
+          "updatedAt": "string?",
+          "rating": "number?",
+          "likes": "number",
+          "parentId": "string?",
+          "childrenCount": "number"
+        }
+      }
+    }
+  },
+  "theme": {
+    "primaryColor": "#8B4513",
+    "secondaryColor": "#A0522D",
+    "backgroundColor": "#1A1A10",
+    "surfaceColor": "#25251F",
+    "onPrimary": "#FFFFFF",
+    "onSurface": "#E8E4DC",
+    "accentColor": "#D2691E",
+    "errorColor": "#FF6B6B",
+    "successColor": "#3CB371",
+    "warningColor": "#FFD35F"
+  },
+  "settings": [
+    {
+      "key": "notifications_enabled",
+      "type": "toggle",
+      "default": true,
+      "label": "Notificaciones de comentarios",
+      "hint": "Recibir avisos cuando alguien comente tu contenido"
+    }
+  ],
+  "identity": {
+    "providers": [
+      "telegram",
+      "email",
+      "anonymous"
+    ],
+    "defaultProvider": "anonymous",
+    "sessionTimeoutMinutes": 43200,
+    "rememberMeDefault": true
+  },
+  "signature": {
+    "authorKey": "CUV-SOCIAL-KEY-2024",
+    "value": "MEUCIFnezWpxfStgimidNdsAkJtzoyb/g99nbVDvtg/Zc7qaAiEA31cUG3gVL4ROLQ+Q1ntUNqGhxRgrnyYzMly1etTINlk="
+  }
 }

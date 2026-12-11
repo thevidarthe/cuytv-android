@@ -47,7 +47,7 @@ internal class PluginManager(private val context: Context) {
     }
 
     fun initialize() {
-        assets.list("plugins").orEmpty().forEach(::loadPlugin)
+        listOf("cuy-live", "cuy-social", "cuy-theme").forEach(::loadPlugin)
     }
 
     fun loadPlugin(pluginId: String): Boolean {
@@ -55,7 +55,7 @@ internal class PluginManager(private val context: Context) {
 
         return try {
             require(pluginId.matches(Regex("[a-zA-Z0-9_-]+")))
-            val pluginDir = "plugins/$pluginId"
+            val pluginDir = pluginId
             val manifestJson = assets.open("$pluginDir/kino-plugin.json").use { it.readBytes() }
             val manifest = JSONObject(String(manifestJson, charset("UTF-8")))
 

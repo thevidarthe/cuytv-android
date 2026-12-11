@@ -1,117 +1,115 @@
 {
-    "id":  "cuy-live",
-    "name":  "Cuy TV Live",
-    "description":  "Canales de televisiÃ³n en vivo con guÃ­a electrÃ³nica de programaciÃ³n (EPG)",
-    "version":  "1.0.0",
-    "apiVersion":  35,
-    "entry":  "plugin.js",
-    "icon":  "icon.png",
-    "capabilities":  [
-                         "channels",
-                         "browse",
-                         "live",
-                         "resolve"
-                     ],
-    "categories":  [
-                       "live",
-                       "sports",
-                       "movies"
-                   ],
-    "requires":  [
-                     "socket",
-                     "storageLarge"
-                 ],
-    "provides":  {
-                     "live":  {
-                                  "summary":  "Canales en vivo de Cuy TV",
-                                  "calls":  {
-                                                "channels.list":  {
-                                                                      "in":  {
-
-                                                                             },
-                                                                      "out":  "Channel[]"
-                                                                  },
-                                                "channels.getEPG":  {
-                                                                        "in":  {
-                                                                                   "channelId":  "string"
-                                                                               },
-                                                                        "out":  {
-                                                                                    "schedule":  "EPGItem[]",
-                                                                                    "channelId":  "string"
-                                                                                }
-                                                                    },
-                                                "resolve.url":  {
-                                                                    "in":  {
-                                                                               "channelId":  "string"
-                                                                           },
-                                                                    "out":  {
-                                                                                "title":  "string",
-                                                                                "kind":  "string",
-                                                                                "videoUrl":  "string?",
-                                                                                "poster":  "string?",
-                                                                                "backdrop":  "string?"
-                                                                            }
-                                                                }
-                                            },
-                                  "types":  {
-                                                "Channel":  {
-                                                                "id":  "string",
-                                                                "title":  "string",
-                                                                "kind":  "string",
-                                                                "poster":  "string?",
-                                                                "backdrop":  "string?",
-                                                                "category":  "string?",
-                                                                "videoUrl":  "string?",
-                                                                "tags":  [
-                                                                             "string"
-                                                                         ],
-                                                                "isActive":  "boolean?",
-                                                                "viewers":  "number?",
-                                                                "epgAvailable":  "boolean?"
-                                                            },
-                                                "EPGItem":  {
-                                                                "id":  "string",
-                                                                "channelId":  "string",
-                                                                "title":  "string",
-                                                                "description":  "string?",
-                                                                "startTime":  "string",
-                                                                "endTime":  "string",
-                                                                "category":  "string?"
-                                                            }
-                                            }
-                              }
-                 },
-    "theme":  {
-                  "primaryColor":  "#8B4513",
-                  "secondaryColor":  "#A0522D",
-                  "backgroundColor":  "#1A1A10",
-                  "surfaceColor":  "#25251F",
-                  "onPrimary":  "#FFFFFF",
-                  "onSurface":  "#E8E4DC",
-                  "accentColor":  "#D2691E",
-                  "errorColor":  "#FF6B6B",
-                  "successColor":  "#3CB371",
-                  "warningColor":  "#FFD35F"
-              },
-    "settings":  [
-                     {
-                         "key":  "epg_enabled",
-                         "type":  "toggle",
-                         "default":  true,
-                         "label":  "GuÃ­a electrÃ³nica de programaciÃ³n",
-                         "hint":  "Mostrar EPG en canales en vivo"
-                     }
-                 ],
-    "identity":  {
-                     "providers":  [
-                                       "anonymous"
-                                   ],
-                     "defaultProvider":  "anonymous",
-                     "sessionTimeoutMinutes":  43200,
-                     "rememberMeDefault":  true
-                 },
-    "signature":  {
-                      "authorKey":  "CUV-LIVE-KEY-2024",
-                      "value":  "MEUCIDfSWf7g3q+tQoTecG5W5QN7MglZjRRqtqQC0ZlQ5w1CAiEA64EPQ/aZm4S09hfpCrm8NMsG2VDAlk9WtvYoUpIzPwo="
-                  }
+  "id": "cuy-live",
+  "name": "Cuy TV Live",
+  "description": "Canales de televisiÃ³n en vivo con guÃ­a electrÃ³nica de programaciÃ³n (EPG)",
+  "version": "1.1.0",
+  "apiVersion": 35,
+  "entry": "plugin.js",
+  "icon": "icon.png",
+  "capabilities": [
+    "channels",
+    "browse",
+    "live",
+    "resolve"
+  ],
+  "categories": [
+    "live",
+    "sports",
+    "movies"
+  ],
+  "requires": [
+    "socket",
+    "storageLarge"
+  ],
+  "provides": {
+    "live": {
+      "summary": "Canales en vivo de Cuy TV",
+      "calls": {
+        "channels.list": {
+          "in": {},
+          "out": "Channel[]"
+        },
+        "channels.getEPG": {
+          "in": {
+            "channelId": "string"
+          },
+          "out": {
+            "schedule": "EPGItem[]",
+            "channelId": "string"
+          }
+        },
+        "resolve.url": {
+          "in": {
+            "channelId": "string"
+          },
+          "out": {
+            "title": "string",
+            "kind": "string",
+            "videoUrl": "string?",
+            "poster": "string?",
+            "backdrop": "string?"
+          }
+        }
+      },
+      "types": {
+        "Channel": {
+          "id": "string",
+          "title": "string",
+          "kind": "string",
+          "poster": "string?",
+          "backdrop": "string?",
+          "category": "string?",
+          "videoUrl": "string?",
+          "tags": [
+            "string"
+          ],
+          "isActive": "boolean?",
+          "viewers": "number?",
+          "epgAvailable": "boolean?"
+        },
+        "EPGItem": {
+          "id": "string",
+          "channelId": "string",
+          "title": "string",
+          "description": "string?",
+          "startTime": "string",
+          "endTime": "string",
+          "category": "string?"
+        }
+      }
+    }
+  },
+  "theme": {
+    "primaryColor": "#8B4513",
+    "secondaryColor": "#A0522D",
+    "backgroundColor": "#1A1A10",
+    "surfaceColor": "#25251F",
+    "onPrimary": "#FFFFFF",
+    "onSurface": "#E8E4DC",
+    "accentColor": "#D2691E",
+    "errorColor": "#FF6B6B",
+    "successColor": "#3CB371",
+    "warningColor": "#FFD35F"
+  },
+  "settings": [
+    {
+      "key": "epg_enabled",
+      "type": "toggle",
+      "default": true,
+      "label": "GuÃ­a electrÃ³nica de programaciÃ³n",
+      "hint": "Mostrar EPG en canales en vivo"
+    }
+  ],
+  "identity": {
+    "providers": [
+      "anonymous"
+    ],
+    "defaultProvider": "anonymous",
+    "sessionTimeoutMinutes": 43200,
+    "rememberMeDefault": true
+  },
+  "signature": {
+    "authorKey": "CUV-LIVE-KEY-2024",
+    "value": "MEUCIDfSWf7g3q+tQoTecG5W5QN7MglZjRRqtqQC0ZlQ5w1CAiEA64EPQ/aZm4S09hfpCrm8NMsG2VDAlk9WtvYoUpIzPwo="
+  }
 }

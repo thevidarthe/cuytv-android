@@ -47,8 +47,9 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.lifecycle.viewmodel.compose.viewModel
 
-internal val Canvas = Color(0xFF101C1B)
-internal val Panel = Color(0xFF182A27)
+private val NightTheme = compositionLocalOf { false }
+internal val Canvas: Color @Composable get() = if (NightTheme.current) Color(0xFF101222) else Color(0xFF101C1B)
+internal val Panel: Color @Composable get() = if (NightTheme.current) Color(0xFF202440) else Color(0xFF182A27)
 private val Brown = Color(0xFF95613B)
 private val CuyOrange = Color(0xFFE8A85E)
 internal val Amber = Color(0xFFF7C575)
@@ -61,6 +62,9 @@ class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         setContent {
+            val model: CuyViewModel = viewModel()
+            var theme by remember { mutableStateOf(model.themeName()) }
+            CompositionLocalProvider(NightTheme provides (theme == "Noche")) {
             MaterialTheme(colorScheme = darkColorScheme(
                 primary = Amber,
                 secondaryContainer = Selected,
@@ -71,7 +75,8 @@ class MainActivity : ComponentActivity() {
                 onSurface = Paper,
                 outline = Outline
             )) {
-                CuyApp()
+                CuyApp(model, theme = theme, onTheme = { if (model.selectTheme(it)) theme = it })
+            }
             }
         }
     }
@@ -89,7 +94,7 @@ private enum class HomeFilter(val title: String) {
 private val mainSections = listOf(Section.HOME, Section.LIVE, Section.SEARCH, Section.LIBRARY, Section.PLUGINS)
 
 @Composable
-private fun CuyApp(model: CuyViewModel = viewModel(), store: ExtensionStoreModel = viewModel()) {
+private fun CuyApp(model: CuyViewModel = viewModel(), store: ExtensionStoreModel = viewModel(), theme: String, onTheme: (String) -> Unit) {
     val library by model.library.collectAsState()
     val extensions by store.state.collectAsState()
     var section by rememberSaveable { mutableStateOf(Section.HOME) }
@@ -102,8 +107,9 @@ private fun CuyApp(model: CuyViewModel = viewModel(), store: ExtensionStoreModel
     var directAddress by rememberSaveable { mutableStateOf<String?>(null) }
     var librarySource by rememberSaveable { mutableStateOf<ExtensionKind?>(null) }
     var libraryReturn by rememberSaveable { mutableStateOf(Section.PLUGINS) }
+    val official by model.plugins.collectAsState()
     var showSettingsTelegram by remember { mutableStateOf(false) }
-    var settingsTelegramCode by remember { mutableStateOf<String?>(null) }
+
     val settingsIdentity by model.identity.collectAsState()
     val scope = rememberCoroutineScope()
     val pluginFilms by model.catalog.collectAsState()
@@ -143,6 +149,7 @@ private fun CuyApp(model: CuyViewModel = viewModel(), store: ExtensionStoreModel
                 LazyColumn(contentPadding = PaddingValues(gutter), verticalArrangement = Arrangement.spacedBy(18.dp)) {
                     item { CuyButton("‹  Volver", { selected = null }, Modifier.focusRequester(firstAction)) }
                     item { Feature(film, saved.position, isTv) { playing = true } }
+                    if (official.any { it.id == "cuy-social" }) item { SocialCard(model, film) }
                     item {
                         CuyButton(if (saved.favorite) "Quitar de Mi lista" else "Añadir a Mi lista",
                             { model.toggleFavorite(film.id) }, primary = false)
@@ -237,6 +244,16 @@ private fun CuyApp(model: CuyViewModel = viewModel(), store: ExtensionStoreModel
                         }
                         section == Section.SETTINGS -> {
                             item { Heading("Ajustes") }
+                            if (official.any { it.id == "cuy-theme" }) item {
+                                Column {
+                                    Text("Cuy Tema · $theme")
+                                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                                        listOf("Andino", "Noche").forEach { name ->
+                                            FilterChip(theme == name, { onTheme(name) }, label = { Text(name) })
+                                        }
+                                    }
+                                }
+                            }
                             item {
                                 Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(4.dp)) {
                                     Text(if (settingsIdentity.isAuthenticated) "Cuenta vinculada" else "Perfil",
@@ -263,27 +280,8 @@ private fun CuyApp(model: CuyViewModel = viewModel(), store: ExtensionStoreModel
                                 item { CuyButton("Cerrar sesión", { scope.launch { model.logout() } }, primary = false) }
                             }
                             item { DonationSection() }
-                            if (showSettingsTelegram) {
-                                item { SettingsTelegramDialog(
-                                    showDialog = showSettingsTelegram,
-                                    onDismiss = { showSettingsTelegram = false },
-                                    onGenerateCode = { telId, telUser ->
-                                        scope.launch {
-                                            val code = model.generateTelegramCode(telId, telUser)
-                                            settingsTelegramCode = code
-                                        }
-                                    }
-                                ) }
-                            }
-                            if (settingsTelegramCode != null) {
-                                item {
-                                    Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                                        Text("Código de vinculación:", fontWeight = FontWeight.Bold, color = Amber)
-                                        Text(settingsTelegramCode ?: "", fontWeight = FontWeight.Bold, color = Paper)
-                                        Text("Código local válido durante diez minutos. La verificación con Telegram está pendiente.",
-                                            color = Muted, style = MaterialTheme.typography.labelSmall)
-                                    }
-                                }
+                            if (showSettingsTelegram && !settingsIdentity.isAuthenticated) {
+                                item { TelegramPanel(model) { showSettingsTelegram = false } }
                             }
                         }
                         section == Section.HOME -> {
@@ -588,28 +586,50 @@ internal fun CuyButton(
 }
 
 @Composable
-private fun SettingsTelegramDialog(
-    showDialog: Boolean,
-    onDismiss: () -> Unit,
-    onGenerateCode: (String, String?) -> Unit
-) {
-    if (!showDialog) return
-    var telId by remember { mutableStateOf("") }
-    var telUser by remember { mutableStateOf("") }
-    Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-        Heading("Vincular Telegram")
-        Text("Ingresa tu ID de Telegram y usuario para vincular tu cuenta.", color = Muted,
-            style = MaterialTheme.typography.bodySmall, maxLines = 2)
-        OutlinedTextField(telId, { telId = it },
-            label = { Text("ID de Telegram") }, singleLine = true, modifier = Modifier.fillMaxWidth())
-        OutlinedTextField(telUser, { telUser = it },
-            label = { Text("Usuario de Telegram (opcional)") }, singleLine = true, modifier = Modifier.fillMaxWidth())
-        Row(horizontalArrangement = Arrangement.End) {
-            CuyButton("Cancelar", { onDismiss() }, primary = false)
-            CuyButton("Generar código", {
-                onGenerateCode(telId.trim(), telUser.trim().ifEmpty { null })
-                onDismiss()
-            }, enabled = telId.trim().matches(Regex("[1-9][0-9]{0,18}")))
+private fun TelegramPanel(model: CuyViewModel, close: () -> Unit) {
+    val context = androidx.compose.ui.platform.LocalContext.current
+    val clipboard = androidx.compose.ui.platform.LocalClipboardManager.current
+    var bot by remember { mutableStateOf<String?>(null) }
+    var checked by remember { mutableStateOf(false) }
+    var proof by remember { mutableStateOf("") }
+    var error by remember { mutableStateOf(false) }
+    LaunchedEffect(Unit) {
+        bot = runCatching { model.telegramBot() }.getOrNull()
+        checked = true
+    }
+    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        Text("Vinculación con Telegram", fontWeight = FontWeight.Bold)
+        if (bot != null) CuyButton("Abrir bot de Cuy TV", {
+            val uri = android.net.Uri.parse("https://t.me/$bot?start=" + model.telegramChallenge())
+            runCatching { context.startActivity(android.content.Intent(android.content.Intent.ACTION_VIEW, uri)) }
+        }) else if (checked) Text("El bot aún no está disponible. Si ya lo administras, envíale el comando de vinculación.")
+        CuyButton("Copiar comando /linkaccount", {
+            clipboard.setText(androidx.compose.ui.text.AnnotatedString("/linkaccount " + model.telegramChallenge()))
+        }, primary = false)
+        OutlinedTextField(proof, { proof = it.take(4096); error = false }, label = { Text("Comprobante del bot") })
+        if (error) Text("Comprobante inválido o caducado. Solicita uno nuevo desde este teléfono.")
+        CuyButton("Verificar cuenta", { if (model.confirmTelegram(proof)) close() else error = true }, enabled = proof.isNotBlank())
+    }
+}
+
+@Composable
+private fun SocialCard(model: CuyViewModel, film: Film) {
+    val context = androidx.compose.ui.platform.LocalContext.current
+    var draft by rememberSaveable(film.id) { mutableStateOf(model.socialText(film.id)) }
+    var stored by remember(film.id) { mutableStateOf(model.socialText(film.id)) }
+    var liked by remember(film.id) { mutableStateOf(model.liked(film.id)) }
+    Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+        Text("Cuy Social", fontWeight = FontWeight.Bold)
+        OutlinedTextField(draft, { if (it.length <= 500) draft = it }, label = { Text("Comentario en este dispositivo") })
+        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            CuyButton("Guardar", { if (model.saveComment(film.id, draft)) stored = draft.trim() },
+                enabled = draft.isNotBlank() && draft.trim() != stored)
+            CuyButton(if (liked) "Te gusta" else "Me gusta", { liked = model.toggleLike(film.id) }, primary = false)
         }
+        CuyButton("Compartir", {
+            val share = android.content.Intent(android.content.Intent.ACTION_SEND).setType("text/plain")
+                .putExtra(android.content.Intent.EXTRA_TEXT, listOf(film.title, draft.trim()).filter(String::isNotEmpty).joinToString("\n"))
+            context.startActivity(android.content.Intent.createChooser(share, "Compartir desde Cuy TV"))
+        }, primary = false)
     }
 }

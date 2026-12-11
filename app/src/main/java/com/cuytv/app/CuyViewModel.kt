@@ -59,13 +59,20 @@ class CuyViewModel(app: Application) : AndroidViewModel(app) {
 
     fun logout() {
         prefs.edit().clear().apply()
-        telegram.clearLinkedTelegram()
+        telegram.clear()
         mutableIdentity.value = localIdentity()
     }
 
-    fun generateTelegramCode(id: String, username: String?): String {
-        telegram.cleanupExpiredCodes()
-        return telegram.generateVerificationCode(id, username)
+    fun telegramChallenge() = telegram.challenge()
+    suspend fun telegramBot() = kotlinx.coroutines.withContext(Dispatchers.IO) { telegram.botUsername() }
+
+    fun confirmTelegram(proof: String): Boolean {
+        val (id, username) = runCatching { telegram.verify(proof) }.getOrNull() ?: return false
+        prefs.edit().putString("user_id", "telegram_$id").putString("identity_type", "telegram")
+            .putString("telegram_id", id).putString("telegram_username", username)
+            .putBoolean("authenticated", true).apply()
+        mutableIdentity.value = localIdentity()
+        return true
     }
 
     private val pluginManager = PluginManager(app)
@@ -86,6 +93,31 @@ class CuyViewModel(app: Application) : AndroidViewModel(app) {
         refreshPlugins()
         refreshCatalog()
         viewModelScope.launch(databaseDispatcher) { mutableLibrary.value = repository.library() }
+    }
+
+    fun pluginAction(id: String, door: String, params: Map<String, Any>): JSONObject? =
+        pluginManager.callDoor(id, door, params).data as? JSONObject
+
+    private val local = app.getSharedPreferences("official_plugins", Context.MODE_PRIVATE)
+    fun themeName() = local.getString("theme", "Andino") ?: "Andino"
+    fun selectTheme(name: String): Boolean {
+        if (pluginAction("cuy-theme", "theme.apply", mapOf("name" to name))?.optBoolean("success") != true) return false
+        local.edit().putString("theme", name).apply()
+        return true
+    }
+
+    fun socialText(id: String) = local.getString("comment:$id", "").orEmpty()
+    fun saveComment(id: String, text: String): Boolean {
+        val result = pluginAction("cuy-social", "social.postComment", mapOf("itemId" to id, "text" to text)) ?: return false
+        if (!result.optBoolean("success")) return false
+        local.edit().putString("comment:$id", result.getString("text")).apply()
+        return true
+    }
+    fun liked(id: String) = local.getBoolean("like:$id", false)
+    fun toggleLike(id: String): Boolean {
+        val liked = pluginAction("cuy-social", "social.likeContent", mapOf("liked" to liked(id)))?.optBoolean("liked") ?: return liked(id)
+        local.edit().putBoolean("like:$id", liked).apply()
+        return liked
     }
 
     fun refreshPlugins() = viewModelScope.launch(databaseDispatcher) {
