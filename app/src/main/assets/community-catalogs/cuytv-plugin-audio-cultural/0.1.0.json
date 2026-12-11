@@ -1,0 +1,92 @@
+{
+  "items": [
+    {
+      "id": "selva-01",
+      "title": "La abeja haragana",
+      "kind": "audio",
+      "genres": [
+        "Cuentos de la selva"
+      ],
+      "credit": "Horacio Quiroga · AnabelleC para LibriVox",
+      "license": "PDM-1.0",
+      "videoUrl": "https://archive.org/download/cuentosdelaselva_1603_librivox/cuentosdelaselva_01_quiroga_128kb.mp3"
+    },
+    {
+      "id": "selva-02",
+      "title": "Historia de dos cachorros de coatí y de dos cachorros de hombre",
+      "kind": "audio",
+      "genres": [
+        "Cuentos de la selva"
+      ],
+      "credit": "Horacio Quiroga · AnabelleC para LibriVox",
+      "license": "PDM-1.0",
+      "videoUrl": "https://archive.org/download/cuentosdelaselva_1603_librivox/cuentosdelaselva_02_quiroga_128kb.mp3"
+    },
+    {
+      "id": "selva-03",
+      "title": "Las medias de los flamencos",
+      "kind": "audio",
+      "genres": [
+        "Cuentos de la selva"
+      ],
+      "credit": "Horacio Quiroga · Charbelí Ramos Chávez para LibriVox",
+      "license": "PDM-1.0",
+      "videoUrl": "https://archive.org/download/cuentosdelaselva_1603_librivox/cuentosdelaselva_03_quiroga_128kb.mp3"
+    },
+    {
+      "id": "selva-04",
+      "title": "La tortuga gigante",
+      "kind": "audio",
+      "genres": [
+        "Cuentos de la selva"
+      ],
+      "credit": "Horacio Quiroga · AnabelleC para LibriVox",
+      "license": "PDM-1.0",
+      "videoUrl": "https://archive.org/download/cuentosdelaselva_1603_librivox/cuentosdelaselva_04_quiroga_128kb.mp3"
+    },
+    {
+      "id": "selva-05",
+      "title": "El paso del Yabebirí",
+      "kind": "audio",
+      "genres": [
+        "Cuentos de la selva"
+      ],
+      "credit": "Horacio Quiroga · Mongope para LibriVox",
+      "license": "PDM-1.0",
+      "videoUrl": "https://archive.org/download/cuentosdelaselva_1603_librivox/cuentosdelaselva_05_quiroga_128kb.mp3"
+    },
+    {
+      "id": "selva-06",
+      "title": "El loro pelado",
+      "kind": "audio",
+      "genres": [
+        "Cuentos de la selva"
+      ],
+      "credit": "Horacio Quiroga · Luis Alberto Martín para LibriVox",
+      "license": "PDM-1.0",
+      "videoUrl": "https://archive.org/download/cuentosdelaselva_1603_librivox/cuentosdelaselva_06_quiroga_128kb.mp3"
+    },
+    {
+      "id": "selva-07",
+      "title": "La guerra de los yacarés",
+      "kind": "audio",
+      "genres": [
+        "Cuentos de la selva"
+      ],
+      "credit": "Horacio Quiroga · Joyfull para LibriVox",
+      "license": "PDM-1.0",
+      "videoUrl": "https://archive.org/download/cuentosdelaselva_1603_librivox/cuentosdelaselva_07_quiroga_128kb.mp3"
+    },
+    {
+      "id": "selva-08",
+      "title": "La gama ciega",
+      "kind": "audio",
+      "genres": [
+        "Cuentos de la selva"
+      ],
+      "credit": "Horacio Quiroga · Mongope para LibriVox",
+      "license": "PDM-1.0",
+      "videoUrl": "https://archive.org/download/cuentosdelaselva_1603_librivox/cuentosdelaselva_08_quiroga_128kb.mp3"
+    }
+  ]
+}

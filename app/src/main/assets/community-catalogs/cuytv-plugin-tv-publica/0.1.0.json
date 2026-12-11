@@ -1,0 +1,24 @@
+{
+  "items": [
+    {
+      "id": "senal-colombia",
+      "title": "Señal Colombia",
+      "kind": "channel",
+      "genres": [
+        "Televisión pública colombiana"
+      ],
+      "credit": "RTVC",
+      "videoUrl": "https://streaming.rtvc.gov.co/TV_Senal_Colombia_live/smil:live.smil/playlist.m3u8"
+    },
+    {
+      "id": "canal-institucional",
+      "title": "Canal Institucional",
+      "kind": "channel",
+      "genres": [
+        "Televisión pública colombiana"
+      ],
+      "credit": "RTVC",
+      "videoUrl": "https://streaming.rtvc.gov.co/TV_CanalInstitucional_live/smil:live.smil/playlist.m3u8"
+    }
+  ]
+}

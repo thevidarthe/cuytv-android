@@ -78,7 +78,6 @@ internal fun PlayerScreen(film: Film, position: Long, onBack: () -> Unit, savePo
             CuyButton("‹  Volver", onBack, primary = false)
             Column {
                 Text(film.title, fontWeight = FontWeight.Bold)
-                if (film.demo) Text("Fragmento de demostración")
             }
         }
         Box(Modifier.fillMaxWidth().weight(1f), contentAlignment = Alignment.Center) {

@@ -15,9 +15,13 @@ internal enum class ExtensionKind(val id: String, val wireName: String) {
     OWN_SERVER("cuytv-plugin-own-server", "ownServer"),
     RESOLVER("cuytv-plugin-resolver", "resolver"),
     BIBLE_AUDIO("cuytv-plugin-biblia-audio", "bibleAudio"),
-    PUBLIC_RADIO("cuytv-plugin-radio-publica", "publicRadio");
+    PUBLIC_RADIO("cuytv-plugin-radio-publica", "publicRadio"),
+    PUBLIC_TELEVISION("cuytv-plugin-tv-publica", "publicTelevision"),
+    DOCUMENTARIES("cuytv-plugin-documentales", "documentaries"),
+    CULTURE_AUDIO("cuytv-plugin-audio-cultural", "cultureAudio");
 
-    val community get() = this == BIBLE_AUDIO || this == PUBLIC_RADIO
+    val community get() = this !in setOf(ARCHIVE_VIDEO, ARCHIVE_AUDIO, OWN_SERVER, RESOLVER)
+    val licensedArchive get() = this in setOf(ARCHIVE_VIDEO, ARCHIVE_AUDIO, BIBLE_AUDIO, DOCUMENTARIES, CULTURE_AUDIO)
 }
 
 internal data class ExtensionVersion(val major: Int, val minor: Int, val patch: Int) : Comparable<ExtensionVersion> {
@@ -42,11 +46,14 @@ internal data class Extension(
     val version: ExtensionVersion,
     val name: String,
     val description: String,
-    val licenses: Set<String>
+    val licenses: Set<String>,
+    val catalogSha256: String? = null,
+    val aliases: List<String> = emptyList()
 ) {
     fun json() = JSONObject()
         .put("id", kind.id).put("kind", kind.wireName).put("version", version.toString())
         .put("name", name).put("description", description).put("licenses", org.json.JSONArray(licenses))
+        .put("catalogSha256", catalogSha256).put("aliases", org.json.JSONArray(aliases))
 
     companion object {
         fun parse(json: JSONObject): Extension {
@@ -56,8 +63,7 @@ internal data class Extension(
             val name = json.getString("name")
             val description = json.getString("description")
             require(name.isNotBlank() && name.length <= 80 && description.isNotBlank() && description.length <= 300)
-            val licenses = if (kind in setOf(ExtensionKind.ARCHIVE_VIDEO, ExtensionKind.ARCHIVE_AUDIO,
-                    ExtensionKind.BIBLE_AUDIO)) {
+            val licenses = if (kind.licensedArchive) {
                 val array = json.optJSONArray("licenses")
                 val configured = array?.let { (0 until it.length()).map(it::getString).toSet() }
                     ?: defaultArchiveLicenses
@@ -66,7 +72,16 @@ internal data class Extension(
                 }
                 configured
             } else emptySet()
-            return Extension(kind, ExtensionVersion.parse(json.getString("version")), name, description, licenses)
+            val digest = json.optString("catalogSha256").takeIf(String::isNotBlank)
+            require(digest == null || (kind.community && digest.matches(Regex("[a-f0-9]{64}")))) {
+                "Huella inválida del catálogo."
+            }
+            val aliases = json.optJSONArray("aliases")?.let { array ->
+                require(array.length() <= 8)
+                List(array.length()) { index -> array.getString(index).also { require(it.length in 1..60) } }
+            }.orEmpty()
+            return Extension(kind, ExtensionVersion.parse(json.getString("version")), name, description,
+                licenses, digest, aliases)
         }
     }
 }

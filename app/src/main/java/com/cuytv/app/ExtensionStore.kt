@@ -20,6 +20,7 @@ import java.io.FileNotFoundException
 import java.io.InputStream
 import java.net.HttpURLConnection
 import java.net.URI
+import java.security.MessageDigest
 
 private const val CHANNEL_URL =
     "https://raw.githubusercontent.com/thevidarthe/cuytv-plugins/main/channel/"
@@ -60,7 +61,7 @@ internal class ExtensionStoreModel(app: Application) : AndroidViewModel(app) {
         val refreshId = System.currentTimeMillis()
         val official = downloadIndex("android-v1.json", refreshId)
         val community = try {
-            downloadIndex("android-community-v1.json", refreshId)
+            downloadIndex("android-community-v2.json", refreshId)
         } catch (_: java.io.IOException) {
             null
         }
@@ -159,7 +160,7 @@ private class ExtensionStorage(private val context: Context) {
     fun refresh(official: String, community: String?): ExtensionStoreState {
         val data = readJson()
         saveIndex(data, "index", official, bundledChannel, communityOnly = false)
-        if (community != null) saveIndex(data, "communityIndex", community, bundledCommunity, communityOnly = true)
+        if (community != null) saveIndex(data, "communityIndexV2", community, bundledCommunity, communityOnly = true)
         return write(data, if (community != null) "Índices actualizados."
             else "Índice oficial actualizado. No se pudo consultar Comunidad.")
     }
@@ -186,11 +187,31 @@ private class ExtensionStorage(private val context: Context) {
             require(extension.version >= previous.version) { "No se puede instalar una versión anterior." }
             if (extension.version == previous.version) return state(data)
         }
-        val entry = old ?: JSONObject().apply {
-            collections.optJSONArray(kind.id)?.let { put("items", it) }
+        val entry = old ?: JSONObject()
+        if (extension.catalogSha256 != null && entry.optString("endpoint").isBlank()) {
+            val (items, origin) = downloadCollection(extension)
+            entry.put("items", items).put("collectionOrigin", origin)
+        } else if (old == null) {
+            collections.optJSONArray(kind.id)?.let { entry.put("items", it) }
         }
         installed.put(kind.id, entry.put("extension", extension.json()))
         return write(data, if (old == null) "${extension.name} se instaló." else "${extension.name} se actualizó.")
+    }
+
+    private fun downloadCollection(extension: Extension): Pair<JSONArray, String> {
+        val path = "catalogs/${extension.kind.id}/${extension.version}.json"
+        val (bytes, origin) = try {
+            download("$CHANNEL_URL$path", 512 * 1024, exactHost = "raw.githubusercontent.com").bytes to "github"
+        } catch (error: java.io.IOException) {
+            try {
+                context.assets.open("community-$path").use { it.readBytesWithin(512 * 1024) } to "bundled"
+            } catch (_: FileNotFoundException) {
+                throw error
+            }
+        }
+        val actual = MessageDigest.getInstance("SHA-256").digest(bytes).joinToString("") { "%02x".format(it) }
+        require(actual == extension.catalogSha256) { "La huella del catálogo no coincide." }
+        return validatedItems(extension, JSONObject(bytes.toString(Charsets.UTF_8))) to origin
     }
 
     fun remove(kind: ExtensionKind): ExtensionStoreState {
@@ -200,12 +221,18 @@ private class ExtensionStorage(private val context: Context) {
     }
 
     fun loadIncludedCollection(kind: ExtensionKind): ExtensionStoreState {
-        val entries = collections.optJSONArray(kind.id) ?: error("Este plugin requiere una fuente propia.")
         val data = readJson()
         val installed = installedJson(data).optJSONObject(kind.id) ?: error("Instala primero el plugin.")
         require((installed.optJSONArray("items")?.length() ?: 0) == 0) {
             "Ya hay una biblioteca guardada en este plugin."
         }
+        val extension = Extension.parse(installed.getJSONObject("extension"))
+        if (extension.catalogSha256 != null) {
+            val (items, origin) = downloadCollection(extension)
+            installed.put("items", items).put("collectionOrigin", origin)
+            return write(data, "Biblioteca cargada.")
+        }
+        val entries = collections.optJSONArray(kind.id) ?: error("Este plugin requiere una fuente propia.")
         return importCatalog(kind, "", JSONObject().put("items", entries))
     }
 
@@ -213,6 +240,12 @@ private class ExtensionStorage(private val context: Context) {
         val data = readJson()
         val item = installedJson(data).optJSONObject(kind.id) ?: error("Instala primero el plugin.")
         val extension = Extension.parse(item.getJSONObject("extension"))
+        val accepted = validatedItems(extension, catalog)
+        item.put("endpoint", address).put("items", accepted)
+        return write(data, "Catálogo importado. Entradas disponibles ${accepted.length()}.")
+    }
+
+    private fun validatedItems(extension: Extension, catalog: JSONObject): JSONArray {
         val entries = catalog.getJSONArray("items")
         require(entries.length() <= 500) { "El catálogo admite hasta 500 entradas." }
         val accepted = JSONArray()
@@ -223,8 +256,7 @@ private class ExtensionStorage(private val context: Context) {
             if (ids.add(film.id)) accepted.put(entry)
         }
         require(accepted.length() > 0) { "El catálogo no contiene medios compatibles." }
-        item.put("endpoint", address).put("items", accepted)
-        return write(data, "Catálogo importado. Entradas disponibles ${accepted.length()}.")
+        return accepted
     }
 
     private fun channel(data: JSONObject, field: String, bundled: ExtensionChannel): ExtensionChannel =
@@ -233,7 +265,7 @@ private class ExtensionStorage(private val context: Context) {
 
     private fun available(data: JSONObject): List<Extension> =
         channel(data, "index", bundledChannel).extensions +
-            channel(data, "communityIndex", bundledCommunity).extensions
+            channel(data, "communityIndexV2", bundledCommunity).extensions
 
     private fun state(data: JSONObject, status: String? = null): ExtensionStoreState {
         val installed = installedJson(data)
@@ -285,11 +317,14 @@ private fun externalFilm(extension: Extension, item: JSONObject): Film? {
     val uri = if (live) runCatching { validHttpsUri(address) }.getOrNull() else supportedMedia(address)
     if (uri == null) return null
     when (kind) {
-        ExtensionKind.ARCHIVE_VIDEO -> if (mediaKind != "movie" || !fromArchive(uri, item, extension.licenses)) return null
-        ExtensionKind.ARCHIVE_AUDIO, ExtensionKind.BIBLE_AUDIO ->
+        ExtensionKind.ARCHIVE_VIDEO, ExtensionKind.DOCUMENTARIES ->
+            if (mediaKind != "movie" || !fromArchive(uri, item, extension.licenses)) return null
+        ExtensionKind.ARCHIVE_AUDIO, ExtensionKind.BIBLE_AUDIO, ExtensionKind.CULTURE_AUDIO ->
             if (mediaKind != "audio" || !fromArchive(uri, item, extension.licenses)) return null
         ExtensionKind.PUBLIC_RADIO ->
             if (mediaKind != "radio" || uri.host != "streaming.rtvc.gov.co") return null
+        ExtensionKind.PUBLIC_TELEVISION ->
+            if (mediaKind != "channel" || uri.host != "streaming.rtvc.gov.co") return null
         ExtensionKind.OWN_SERVER -> if (mediaKind !in setOf("audio", "movie", "channel", "radio")) return null
         ExtensionKind.RESOLVER -> return null
     }
@@ -304,7 +339,7 @@ private fun externalFilm(extension: Extension, item: JSONObject): Film? {
             else -> "Video"
         },
         item.optInt("year"), description.take(500), uri.toASCIIString(), R.drawable.cuy_logo,
-        demo = false, live = live, radio = mediaKind == "radio", audio = mediaKind == "audio")
+        live = live, radio = mediaKind == "radio", audio = mediaKind == "audio")
 }
 
 private fun fromArchive(uri: URI, item: JSONObject, licenses: Set<String>): Boolean =
@@ -314,7 +349,7 @@ private fun fromArchive(uri: URI, item: JSONObject, licenses: Set<String>): Bool
 internal fun directFilm(address: String): Film? {
     val uri = supportedMedia(address.trim()) ?: return null
     val name = uri.path.substringAfterLast('/').take(100)
-    return Film("direct-link", name, "Enlace directo", 0, "", uri.toASCIIString(), R.drawable.cuy_logo, demo = false)
+    return Film("direct-link", name, "Enlace directo", 0, "", uri.toASCIIString(), R.drawable.cuy_logo)
 }
 
 private fun supportedMedia(address: String): URI? {
@@ -322,7 +357,9 @@ private fun supportedMedia(address: String): URI? {
     return uri.takeIf { it.path.orEmpty().substringAfterLast('.').lowercase() in playableFormats }
 }
 
-private data class Downloaded(val uri: URI, val body: String)
+private data class Downloaded(val uri: URI, val bytes: ByteArray) {
+    val body get() = bytes.toString(Charsets.UTF_8)
+}
 
 private fun download(
     address: String,
@@ -347,12 +384,12 @@ private fun download(
                 require(next.host == uri.host && next.port == uri.port) { "Origen de redirección inesperado." }
                 uri = next
             } else {
-                if (code == 403 || code == 429 || code >= 500) {
+                if (code == 403 || code == 404 || code == 429 || code >= 500) {
                     throw java.io.IOException("HTTP $code")
                 }
                 check(code == 200) { "El servidor respondió con HTTP $code." }
                 require(connection.contentLength <= limit) { "La respuesta excede el tamaño permitido." }
-                return connection.inputStream.use { input -> Downloaded(uri, input.readTextWithin(limit)) }
+                return connection.inputStream.use { input -> Downloaded(uri, input.readBytesWithin(limit)) }
             }
         } finally {
             connection.disconnect()
@@ -361,7 +398,9 @@ private fun download(
     error("Demasiadas redirecciones.")
 }
 
-private fun InputStream.readTextWithin(limit: Int): String {
+private fun InputStream.readTextWithin(limit: Int): String = readBytesWithin(limit).toString(Charsets.UTF_8)
+
+private fun InputStream.readBytesWithin(limit: Int): ByteArray {
     val output = ByteArrayOutputStream()
     val buffer = ByteArray(4096)
     var count = read(buffer)
@@ -370,5 +409,5 @@ private fun InputStream.readTextWithin(limit: Int): String {
         output.write(buffer, 0, count)
         count = read(buffer)
     }
-    return output.toString(Charsets.UTF_8.name())
+    return output.toByteArray()
 }

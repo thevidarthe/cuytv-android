@@ -46,48 +46,31 @@ function Tap-Label($screen, [string]$Label) {
 }
 
 if (-not $SkipInstall) {
-    Invoke-Adb install -r $apk | Out-Host
-    Start-Sleep -Seconds 3
+    Invoke-Adb install --no-streaming -r $apk | Out-Host
+    Start-Sleep -Seconds 5
 }
 Invoke-Adb shell am start -S -W -n "$package/.MainActivity" | Out-Host
-Tap-Label (Get-Screen) 'Ajustes'
-Tap-Label (Get-Screen) 'Cortos de demostración'
-Tap-Label (Get-Screen) 'Sintel'
-$film = Get-Screen
-$play = if (Find-Label $film '▶  Reanudar') { '▶  Reanudar' } else { '▶  Reproducir' }
-Tap-Label $film $play
-$player = Get-Screen
-Assert-Label $player 'Fragmento de demostración'
-if (Find-Label $player 'No se pudo reproducir el fragmento.') { throw 'El reproductor informó un error' }
-Start-Sleep -Seconds 3
-Tap-Label $player '‹  Volver'
-$film = Get-Screen
-Assert-Label $film '▶  Reanudar'
-if (Find-Label $film 'Añadir a Mi lista') {
-    Tap-Label $film 'Añadir a Mi lista'
-    $film = Get-Screen
+$start = Get-Screen
+Tap-Label $start 'Ajustes'
+$settings = Get-Screen
+Assert-Label $settings 'Cuy TV 0.6.0'
+if (Find-Label $settings 'Cortos de demostración') { throw 'Ajustes aún ofrece los cortos retirados.' }
+Invoke-Adb shell input keyevent KEYCODE_BACK
+Tap-Label (Get-Screen) 'Plugins'
+Tap-Label (Get-Screen) 'Comunidad'
+Tap-Label (Get-Screen) 'Buscar plugins'
+Invoke-Adb shell input text Vampi
+Invoke-Adb shell input keyevent KEYCODE_BACK
+$results = Get-Screen
+Assert-Label $results 'Televisión pública'
+if (Find-Label $results 'Instalar') { Tap-Label $results 'Instalar' }
+for ($attempt=0; $attempt -lt 5; $attempt++) {
+    $results = Get-Screen
+    if (Find-Label $results 'Abrir biblioteca') { break }
+    Start-Sleep -Seconds 2
 }
-Assert-Label $film 'Quitar de Mi lista'
-Tap-Label $film '‹  Volver'
-Assert-Label (Get-Screen) 'Sintel'
-
-Invoke-Adb shell am force-stop $package
-Invoke-Adb shell am start -W -n "$package/.MainActivity" | Out-Host
-Tap-Label (Get-Screen) 'Mi lista'
-Assert-Label (Get-Screen) 'Sintel'
-Tap-Label (Get-Screen) 'Sintel'
-Assert-Label (Get-Screen) '▶  Reanudar'
-Tap-Label (Get-Screen) '‹  Volver'
-Tap-Label (Get-Screen) 'Buscar'
-Tap-Label (Get-Screen) 'Título o género'
-Start-Sleep -Seconds 2
-foreach ($key in @('KEYCODE_B', 'KEYCODE_U', 'KEYCODE_C', 'KEYCODE_K')) {
-    Invoke-Adb shell input keyevent $key
-    Start-Sleep -Milliseconds 250
-}
-$search = Get-Screen
-Assert-Label $search 'buck'
-Assert-Label $search 'Big Buck Bunny'
-if (Find-Label $search 'Sintel') { throw 'La búsqueda mostró un resultado que no coincidía' }
-
-Write-Output 'Catálogo, reproducción, favoritos, persistencia tras reiniciar y búsqueda verificados.'
+Tap-Label $results 'Abrir biblioteca'
+$channels = Get-Screen
+Assert-Label $channels 'Canal Institucional'
+Assert-Label $channels 'Señal Colombia'
+Write-Output 'Ajustes, búsqueda por alias, instalación y biblioteca verificadas.'

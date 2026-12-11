@@ -20,14 +20,15 @@ import androidx.compose.ui.unit.sp
 import java.text.Normalizer
 
 private enum class ShopCategory(val title: String) {
-    ALL("Todos"), VIDEO("Video"), AUDIO("Audio"), LIVE("En vivo"), TOOLS("Utilidades")
+    ALL("Todos"), VIDEO("Video"), DOCUMENTARY("Documentales"), AUDIO("Audio"), LIVE("En vivo"), TOOLS("Utilidades")
 }
 
 private val ExtensionKind.category: ShopCategory
     get() = when (this) {
         ExtensionKind.ARCHIVE_VIDEO -> ShopCategory.VIDEO
-        ExtensionKind.ARCHIVE_AUDIO, ExtensionKind.BIBLE_AUDIO -> ShopCategory.AUDIO
-        ExtensionKind.OWN_SERVER, ExtensionKind.PUBLIC_RADIO -> ShopCategory.LIVE
+        ExtensionKind.DOCUMENTARIES -> ShopCategory.DOCUMENTARY
+        ExtensionKind.ARCHIVE_AUDIO, ExtensionKind.BIBLE_AUDIO, ExtensionKind.CULTURE_AUDIO -> ShopCategory.AUDIO
+        ExtensionKind.OWN_SERVER, ExtensionKind.PUBLIC_RADIO, ExtensionKind.PUBLIC_TELEVISION -> ShopCategory.LIVE
         ExtensionKind.RESOLVER -> ShopCategory.TOOLS
     }
 
@@ -36,9 +37,9 @@ private val ExtensionKind.hasCollection: Boolean
 
 private val ExtensionKind.symbol: String
     get() = when (this) {
-        ExtensionKind.ARCHIVE_VIDEO -> "▶"
-        ExtensionKind.ARCHIVE_AUDIO, ExtensionKind.BIBLE_AUDIO, ExtensionKind.PUBLIC_RADIO -> "♫"
-        ExtensionKind.OWN_SERVER -> "≋"
+        ExtensionKind.ARCHIVE_VIDEO, ExtensionKind.DOCUMENTARIES -> "▶"
+        ExtensionKind.ARCHIVE_AUDIO, ExtensionKind.BIBLE_AUDIO, ExtensionKind.PUBLIC_RADIO, ExtensionKind.CULTURE_AUDIO -> "♫"
+        ExtensionKind.OWN_SERVER, ExtensionKind.PUBLIC_TELEVISION -> "≋"
         ExtensionKind.RESOLVER -> "↗"
     }
 
@@ -63,21 +64,27 @@ private fun ExtensionDirectory(
     var directory by rememberSaveable { mutableStateOf("Explorar") }
     var category by rememberSaveable { mutableStateOf(ShopCategory.ALL) }
     var query by rememberSaveable { mutableStateOf("") }
+    var updatesOnly by rememberSaveable { mutableStateOf(false) }
     LaunchedEffect(state.busy) { if (!state.busy) model.checkWhenOpened() }
 
     val catalog = (state.available + state.installed.values.map { it.extension }).distinctBy { it.kind }
     val search = normalized(query)
+    val updates = catalog.filter { available ->
+        state.installed[available.kind]?.extension?.version?.let { available.version > it } == true
+    }.mapTo(mutableSetOf(), Extension::kind)
     val entries = catalog.filter { available ->
         (directory != "Instalados" || state.installed.containsKey(available.kind)) &&
+            (directory != "Instalados" || !updatesOnly || available.kind in updates) &&
             (directory != "Comunidad" || available.kind.community) &&
             (category == ShopCategory.ALL || category == available.kind.category) &&
-            normalized(available.name + " " + available.description + " " + available.kind.category.title).contains(search)
-    }
+            normalized(listOf(available.name, available.description, available.kind.category.title)
+                .plus(available.aliases).joinToString(" ")).contains(search)
+    }.sortedByDescending { directory == "Instalados" && it.kind in updates }
     Column(verticalArrangement = Arrangement.spacedBy(14.dp)) {
         Text("Plugins", fontWeight = FontWeight.ExtraBold, fontSize = 31.sp, color = Paper)
         Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             listOf("Explorar", "Comunidad", "Instalados").forEach { tab ->
-                FilterChip(directory == tab, { directory = tab; category = ShopCategory.ALL }, label = {
+                FilterChip(directory == tab, { directory = tab; category = ShopCategory.ALL; updatesOnly = false }, label = {
                     Text(if (tab == "Instalados") "Instalados (${state.installed.size})" else tab)
                 })
             }
@@ -92,10 +99,18 @@ private fun ExtensionDirectory(
         if (state.busy) LinearProgressIndicator(Modifier.fillMaxWidth())
         state.status?.let { Text(it, color = Muted, style = MaterialTheme.typography.bodySmall) }
         if (directory == "Instalados") {
-            TextButton(onClick = { model.refresh() }, enabled = !state.busy) { Text("Buscar actualizaciones") }
+            Row(Modifier.horizontalScroll(rememberScrollState()), verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                TextButton(onClick = { model.refresh() }, enabled = !state.busy) { Text("Buscar actualizaciones") }
+                FilterChip(updatesOnly, { updatesOnly = !updatesOnly }, label = { Text("Pendientes (${updates.size})") })
+            }
         }
         if (entries.isEmpty() && !state.busy) Text(
-            if (directory == "Instalados" && state.installed.isEmpty()) "Tus plugins instalados aparecerán aquí." else "Sin resultados.",
+            when {
+                directory == "Instalados" && state.installed.isEmpty() -> "Tus plugins instalados aparecerán aquí."
+                directory == "Instalados" && updatesOnly && updates.isEmpty() -> "Todos tus plugins están al día."
+                else -> "Sin resultados."
+            },
             color = Muted
         )
         entries.forEach { available ->
@@ -137,7 +152,7 @@ private fun ExtensionCard(
                     }, color = if (canUpdate) Amber else Muted, style = MaterialTheme.typography.bodySmall)
                 }
             }
-            Text(current.description, color = Muted, style = MaterialTheme.typography.bodyMedium)
+            Text(available.description, color = Muted, style = MaterialTheme.typography.bodyMedium)
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
                 when {
                     installed == null || canUpdate -> CuyButton(if (installed == null) "Instalar" else "Actualizar",
@@ -244,5 +259,5 @@ private fun ResolverForm(onPlayLink: (String) -> Unit) {
 }
 
 private val marks = Regex("\\p{M}+")
-private fun normalized(text: String): String = Normalizer.normalize(text.trim().lowercase(), Normalizer.Form.NFD)
+internal fun normalized(text: String): String = Normalizer.normalize(text.trim().lowercase(), Normalizer.Form.NFD)
     .replace(marks, "")

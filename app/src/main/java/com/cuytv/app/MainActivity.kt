@@ -37,7 +37,6 @@ import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalConfiguration
-import androidx.compose.ui.platform.LocalUriHandler
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.font.FontFamily
@@ -46,16 +45,16 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.lifecycle.viewmodel.compose.viewModel
-import kotlinx.coroutines.CancellationException
 
-internal val Canvas = Color(0xFF1A1A10)
-internal val Panel = Color(0xFF25251F)
-private val Brown = Color(0xFF8B4513)
-private val CuyOrange = Color(0xFFD2691E)
-internal val Amber = Color(0xFFFFB678)
-internal val Paper = Color(0xFFE8E4DC)
-internal val Muted = Color(0xFFC5B8A7)
-internal val Outline = Color(0xFF514636)
+internal val Canvas = Color(0xFF101C1B)
+internal val Panel = Color(0xFF182A27)
+private val Brown = Color(0xFF95613B)
+private val CuyOrange = Color(0xFFE8A85E)
+internal val Amber = Color(0xFFF7C575)
+internal val Paper = Color(0xFFF4EDE0)
+internal val Muted = Color(0xFFB7C9BE)
+internal val Outline = Color(0xFF3C5650)
+private val Selected = Color(0xFF294940)
 
 class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -63,7 +62,7 @@ class MainActivity : ComponentActivity() {
         setContent {
             MaterialTheme(colorScheme = darkColorScheme(
                 primary = Amber,
-                secondaryContainer = Color(0xFF49351F),
+                secondaryContainer = Selected,
                 onSecondaryContainer = Amber,
                 background = Canvas,
                 onBackground = Paper,
@@ -79,7 +78,7 @@ class MainActivity : ComponentActivity() {
 
 private enum class Section(val title: String) {
     HOME("Inicio"), LIVE("En vivo"), SEARCH("Buscar"), LIBRARY("Mi lista"), PLUGINS("Plugins"),
-    SETTINGS("Ajustes"), PLUGIN_CONTENT("Biblioteca"), DEMOS("Cortos de demostración")
+    SETTINGS("Ajustes"), PLUGIN_CONTENT("Biblioteca")
 }
 
 private enum class HomeFilter(val title: String) {
@@ -90,7 +89,7 @@ private val mainSections = listOf(Section.HOME, Section.LIVE, Section.SEARCH, Se
 
 @Composable
 private fun CuyApp(model: CuyViewModel = viewModel(), store: ExtensionStoreModel = viewModel()) {
-    val state by model.catalog.collectAsState()
+    val library by model.library.collectAsState()
     val extensions by store.state.collectAsState()
     var section by rememberSaveable { mutableStateOf(Section.HOME) }
     var selected by rememberSaveable { mutableStateOf<String?>(null) }
@@ -102,24 +101,10 @@ private fun CuyApp(model: CuyViewModel = viewModel(), store: ExtensionStoreModel
     var directAddress by rememberSaveable { mutableStateOf<String?>(null) }
     var librarySource by rememberSaveable { mutableStateOf<ExtensionKind?>(null) }
     var libraryReturn by rememberSaveable { mutableStateOf(Section.PLUGINS) }
-    var searchResults by remember(query, section) { mutableStateOf<List<Film>?>(null) }
-    var searchFailed by remember(query, section) { mutableStateOf(false) }
-    LaunchedEffect(query, section, state.loading, state.error) {
-        if (section == Section.SEARCH && !state.loading && !state.error) {
-            try {
-                searchResults = model.search(query)
-            } catch (canceled: CancellationException) {
-                throw canceled
-            } catch (_: Exception) {
-                searchFailed = true
-            }
-        }
-    }
     val imported = extensions.films
     val live = imported.filter(Film::live)
-    val allFilms = state.films + imported
     val source = librarySource?.let { extensions.installed[it] }
-    val film = allFilms.firstOrNull { it.id == selected }
+    val film = imported.firstOrNull { it.id == selected }
     val direct = remember(directAddress) { directAddress?.let(::directFilm) }
     val isTv = LocalConfiguration.current.uiMode and Configuration.UI_MODE_TYPE_MASK ==
         Configuration.UI_MODE_TYPE_TELEVISION
@@ -132,7 +117,6 @@ private fun CuyApp(model: CuyViewModel = viewModel(), store: ExtensionStoreModel
             playing -> playing = false
             selected != null -> selected = null
             section == Section.PLUGIN_CONTENT -> section = libraryReturn
-            section == Section.DEMOS -> section = Section.SETTINGS
             else -> section = Section.HOME
         }
     }
@@ -143,22 +127,19 @@ private fun CuyApp(model: CuyViewModel = viewModel(), store: ExtensionStoreModel
             film != null && playing -> {
                 PlayerScreen(
                     film,
-                    if (film.live) 0L else state.library[film.id]?.position ?: 0L,
+                    if (film.live) 0L else library[film.id]?.position ?: 0L,
                     onBack = { playing = false },
                     savePosition = { if (!film.live) model.savePosition(film.id, it) }
                 )
             }
             film != null -> {
-                val saved = state.library[film.id] ?: FilmState()
+                val saved = library[film.id] ?: FilmState()
                 LazyColumn(contentPadding = PaddingValues(gutter), verticalArrangement = Arrangement.spacedBy(18.dp)) {
                     item { CuyButton("‹  Volver", { selected = null }, Modifier.focusRequester(firstAction)) }
                     item { Feature(film, saved.position, isTv) { playing = true } }
                     item {
                         CuyButton(if (saved.favorite) "Quitar de Mi lista" else "Añadir a Mi lista",
                             { model.toggleFavorite(film.id) }, primary = false)
-                    }
-                    if (film.demo) {
-                        item { Text("Película abierta de Blender Studio · Creative Commons Atribución", color = Muted) }
                     }
                 }
                 LaunchedEffect(film.id, isTv) { if (isTv) firstAction.requestFocus() }
@@ -169,9 +150,9 @@ private fun CuyApp(model: CuyViewModel = viewModel(), store: ExtensionStoreModel
                     verticalAlignment = Alignment.CenterVertically,
                     horizontalArrangement = Arrangement.spacedBy(10.dp)
                 ) {
-                    Image(painterResource(R.drawable.cuy_logo), null, Modifier.size(38.dp))
-                    Text("Cuy TV", fontWeight = FontWeight.ExtraBold, fontSize = 25.sp,
-                        letterSpacing = (-0.7).sp, color = Paper)
+                    Image(painterResource(R.drawable.cuy_logo), null, Modifier.size(52.dp))
+                    Text("Cuy TV", fontWeight = FontWeight.ExtraBold, fontSize = 29.sp,
+                        letterSpacing = (-1).sp, color = Paper)
                     Spacer(Modifier.weight(1f))
                     TextButton(onClick = { section = Section.SETTINGS }) { Text("Ajustes") }
                 }
@@ -229,7 +210,7 @@ private fun CuyApp(model: CuyViewModel = viewModel(), store: ExtensionStoreModel
                             channels.groupBy(Film::genre).forEach { (group, stations) ->
                                 item { Heading(group) }
                                 items(stations, key = { it.id }) { station ->
-                                    FilmCard(station, state.library[station.id]) { selected = station.id }
+                                    FilmCard(station, library[station.id]) { selected = station.id }
                                 }
                             }
                         }
@@ -245,7 +226,7 @@ private fun CuyApp(model: CuyViewModel = viewModel(), store: ExtensionStoreModel
                             item { Heading(source?.extension?.name ?: "Biblioteca") }
                             if (source?.items.isNullOrEmpty()) item { Text("Esta biblioteca está vacía.", color = Muted) }
                             items(source?.items.orEmpty(), key = { it.id }) { movie ->
-                                FilmCard(movie, state.library[movie.id]) { selected = movie.id }
+                                FilmCard(movie, library[movie.id]) { selected = movie.id }
                             }
                         }
                         section == Section.SETTINGS -> {
@@ -253,27 +234,10 @@ private fun CuyApp(model: CuyViewModel = viewModel(), store: ExtensionStoreModel
                             item { Text("Perfil invitado", fontWeight = FontWeight.Bold) }
                             item { Text("Tu lista y tu progreso se guardan en este dispositivo.", color = Muted) }
                             item { Text("Cuy TV ${BuildConfig.VERSION_NAME}", color = Muted) }
-                            item { CuyButton("Cortos de demostración", { section = Section.DEMOS }, primary = false) }
-                            item { Credits() }
+                            item { DonationSection() }
                         }
-                        section == Section.DEMOS -> {
-                            item { CuyButton("‹  Ajustes", { section = Section.SETTINGS }, primary = false) }
-                            item { Heading(Section.DEMOS.title) }
-                            items(state.films, key = { it.id }) { movie ->
-                                FilmCard(movie, state.library[movie.id]) { selected = movie.id }
-                            }
-                        }
-                        state.loading && section == Section.SEARCH -> item { CircularProgressIndicator() }
-                        state.error && section == Section.SEARCH -> item {
-                            Text("No se pudo abrir el catálogo.")
-                            CuyButton("Reintentar", { model.refresh() })
-                        }
-                        section == Section.SEARCH && searchFailed ->
-                            item { Text("No se pudo completar la búsqueda.", color = Muted) }
-                        section == Section.SEARCH && searchResults == null ->
-                            item { CircularProgressIndicator() }
                         section == Section.HOME -> {
-                            homeCatalog(homeFilter, { homeFilter = it }, extensions, state.library,
+                            homeCatalog(homeFilter, { homeFilter = it }, extensions, library,
                                 onFind = { section = Section.SEARCH }, onPlugins = { section = Section.PLUGINS },
                                 onLive = { section = Section.LIVE },
                                 onOpen = {
@@ -285,11 +249,11 @@ private fun CuyApp(model: CuyViewModel = viewModel(), store: ExtensionStoreModel
                         }
                         else -> {
                             val films = when (section) {
-                                Section.SEARCH -> searchResults.orEmpty() + imported.filter {
-                                    it.title.contains(query.trim(), ignoreCase = true) ||
-                                        it.genre.contains(query.trim(), ignoreCase = true)
+                                Section.SEARCH -> {
+                                    val search = normalized(query)
+                                    imported.filter { film -> normalized("${film.title} ${film.genre}").contains(search) }
                                 }
-                                else -> allFilms.filter { state.library[it.id]?.favorite == true }
+                                else -> imported.filter { library[it.id]?.favorite == true }
                             }
                             if (films.isEmpty()) {
                                 item {
@@ -299,7 +263,7 @@ private fun CuyApp(model: CuyViewModel = viewModel(), store: ExtensionStoreModel
                                 }
                             }
                             items(films, key = { it.id }) { movie ->
-                                FilmCard(movie, state.library[movie.id]) { selected = movie.id }
+                                FilmCard(movie, library[movie.id]) { selected = movie.id }
                             }
                         }
                     }
@@ -401,7 +365,7 @@ private fun CatalogNavigation(section: Section, onSection: (Section) -> Unit) {
                 icon = { Icon(icon, contentDescription = null) },
                 label = { Text(destination.title, maxLines = 1) },
                 colors = NavigationBarItemDefaults.colors(
-                    indicatorColor = Color(0xFF473421), selectedIconColor = Amber,
+                    indicatorColor = Selected, selectedIconColor = Amber,
                     selectedTextColor = Paper, unselectedIconColor = Muted, unselectedTextColor = Muted
                 )
             )
@@ -432,24 +396,10 @@ private fun CatalogTab(label: String, selected: Boolean, modifier: Modifier, onC
 }
 
 @Composable
-private fun Credits() {
-    val uriHandler = LocalUriHandler.current
-    var showAddress by rememberSaveable { mutableStateOf(false) }
-    val license = "https://creativecommons.org/licenses/by/3.0/"
-    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-        Heading("Créditos de los fragmentos")
-        Text("Sintel © Blender Foundation / durian.blender.org")
-        Text("Big Buck Bunny © 2008 Blender Foundation / www.bigbuckbunny.org")
-        Text("Tears of Steel (CC) Blender Foundation / mango.blender.org")
-        Text("Fragmentos recortados y redimensionados. Las portadas son fotogramas de esos fragmentos.", color = Muted)
-        CuyButton("Licencia CC BY 3.0", {
-            try {
-                uriHandler.openUri(license)
-            } catch (_: IllegalArgumentException) {
-                showAddress = true
-            }
-        }, primary = false)
-        if (showAddress) Text(license, color = Muted)
+private fun DonationSection() {
+    Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        Heading("Apoyar Cuy TV")
+        Text("Las donaciones aún no están disponibles.", color = Muted, style = MaterialTheme.typography.bodyMedium)
     }
 }
 
@@ -462,16 +412,16 @@ private fun Feature(film: Film, position: Long, isTv: Boolean, onPlay: () -> Uni
             Image(painterResource(film.artwork), null, Modifier.matchParentSize(), contentScale = ContentScale.Crop,
                 alignment = Alignment.TopCenter)
         } else {
-            Box(Modifier.matchParentSize().background(Brush.linearGradient(listOf(Panel, Color(0xFF593A21))))) {
+            Box(Modifier.matchParentSize().background(Brush.linearGradient(listOf(Panel, Selected)))) {
                 Text(film.symbol, color = Amber.copy(alpha = 0.2f), fontSize = 100.sp,
                     modifier = Modifier.align(Alignment.TopEnd).padding(22.dp))
             }
         }
         val scrim = if (maxWidth > 640.dp) {
-            Brush.horizontalGradient(0f to Canvas, 0.31f to Color(0xF21A1A10), 0.72f to Color.Transparent)
+            Brush.horizontalGradient(0f to Canvas, 0.31f to Canvas.copy(alpha = 0.95f), 0.72f to Color.Transparent)
         } else {
-            Brush.verticalGradient(0.18f to Color.Transparent, 0.44f to Color(0x661A1A10),
-                0.74f to Color(0xF21A1A10), 1f to Canvas)
+            Brush.verticalGradient(0.18f to Color.Transparent, 0.44f to Canvas.copy(alpha = 0.4f),
+                0.74f to Canvas.copy(alpha = 0.95f), 1f to Canvas)
         }
         Box(Modifier.matchParentSize().background(scrim))
         val copyWidth = if (maxWidth > 640.dp) 400.dp else 500.dp
@@ -541,7 +491,7 @@ private fun FilmArtwork(film: Film, modifier: Modifier) {
     if (film.artwork != R.drawable.cuy_logo) {
         Image(painterResource(film.artwork), null, modifier, contentScale = ContentScale.Crop)
     } else {
-        Box(modifier.background(Brush.linearGradient(listOf(Color(0xFF56311D), Panel))),
+        Box(modifier.background(Brush.linearGradient(listOf(Selected, Panel))),
             contentAlignment = Alignment.Center) {
             Text(film.symbol, color = Amber, fontSize = 28.sp)
         }

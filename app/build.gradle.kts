@@ -12,8 +12,8 @@ android {
         applicationId = "com.cuytv.app"
         minSdk = 24
         targetSdk = 34
-        versionCode = 6
-        versionName = "0.5.1"
+        versionCode = 7
+        versionName = "0.6.0"
     }
 
     buildFeatures {
@@ -26,26 +26,6 @@ android {
     }
     kotlinOptions { jvmTarget = "17" }
 
-    signingConfigs {
-        create("release") {
-            storeFile = file("../Configuracion/Keystore/cuytv-production-keystore.jks")
-            val storePass = System.getenv("KEY_STORE_PASSWORD") ?: "CuyTVStore2024!"
-            storePassword = storePass
-            keyAlias = "cuytv-2024-production"
-            keyPassword = storePass
-        }
-    }
-
-    buildTypes {
-        release {
-            signingConfig = signingConfigs.getByName("release")
-            isMinifyEnabled = false
-            proguardFiles(
-                getDefaultProguardFile("proguard-android-optimize.txt"),
-                "proguard-rules.pro"
-            )
-        }
-    }
 }
 
 dependencies {
@@ -59,6 +39,5 @@ dependencies {
     implementation("androidx.media3:media3-exoplayer-hls:1.5.1")
     implementation("androidx.media3:media3-exoplayer-dash:1.5.1")
     implementation("androidx.media3:media3-ui:1.5.1")
-    implementation("org.mozilla:rhino:1.7.15")
     testImplementation("junit:junit:4.13.2")
 }
