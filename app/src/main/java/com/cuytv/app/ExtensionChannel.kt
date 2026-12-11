@@ -26,7 +26,7 @@ internal data class ExtensionKind private constructor(val id: String, val wireNa
         private val known = listOf(ARCHIVE_VIDEO, ARCHIVE_AUDIO, OWN_SERVER, RESOLVER, BIBLE_AUDIO, PUBLIC_RADIO, PUBLIC_TELEVISION, VAMPI_TV, PREMIUM_TV, DOCUMENTARIES, CULTURE_AUDIO).associateBy { it.id }
         fun parse(id: String, type: String): ExtensionKind {
             known[id]?.let { require(it.wireName == type); return it }
-            require(type == "liveCatalog" && id.matches(Regex("cuytv-plugin-[a-z0-9-]{1,48}"))) { "Tipo de plugin incompatible" }
+            require((type == "liveCatalog" || type == "worldBroadcast" || (type == "verpelis" && id == "cuytv-plugin-verpelis")) && id.matches(Regex("cuytv-plugin-[a-z0-9-]{1,48}"))) { "Tipo de plugin incompatible" }
             return ExtensionKind(id, type)
         }
     }
@@ -82,7 +82,7 @@ internal data class Extension(
                 configured
             } else emptySet()
             val digest = json.optString("catalogSha256").takeIf(String::isNotBlank)
-            require(kind.wireName != "liveCatalog" || digest != null)
+            require(kind.wireName !in setOf("liveCatalog", "worldBroadcast", "verpelis") || digest != null)
             require(digest == null || (kind.community && digest.matches(Regex("[a-f0-9]{64}")))) {
                 "Huella inválida del catálogo."
             }
@@ -113,7 +113,7 @@ internal data class ExtensionChannel(val revision: Long, val extensions: List<Ex
             require(index.getInt("apiVersion") == 35) { "API de plugins incompatible" }
             val revision = index.getLong("revision")
             val plugins = index.getJSONArray("plugins")
-            require(revision in 1..9_007_199_254_740_991L && plugins.length() in 1..128)
+            require(revision in 1..9_007_199_254_740_991L && plugins.length() in 1..1024)
             val extensions = List(plugins.length()) { Extension.parse(plugins.getJSONObject(it)) }
             require(extensions.map { it.kind }.distinct().size == extensions.size) { "Plugins duplicados" }
             return ExtensionChannel(revision, extensions)

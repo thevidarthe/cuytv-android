@@ -115,6 +115,7 @@ private fun CuyApp(model: CuyViewModel = viewModel(), store: ExtensionStoreModel
     var liveFilter by rememberSaveable { mutableStateOf("Todos") }
     var directAddress by rememberSaveable { mutableStateOf<String?>(null) }
     var librarySource by rememberSaveable { mutableStateOf<ExtensionKind?>(null) }
+    var libraryQuery by rememberSaveable(librarySource?.id) { mutableStateOf("") }
     var libraryReturn by rememberSaveable { mutableStateOf(Section.PLUGINS) }
     val official by model.plugins.collectAsState()
     var showSettingsTelegram by remember { mutableStateOf(false) }
@@ -122,7 +123,22 @@ private fun CuyApp(model: CuyViewModel = viewModel(), store: ExtensionStoreModel
     val settingsIdentity by model.identity.collectAsState()
     val scope = rememberCoroutineScope()
     val pluginFilms by model.catalog.collectAsState()
-    val imported = extensions.films + pluginFilms
+    val appContext = androidx.compose.ui.platform.LocalContext.current
+    var searchTerm by remember(librarySource) { mutableStateOf("") }
+    var remoteFilms by remember(librarySource) { mutableStateOf(emptyList<Film>()) }
+    var remoteStatus by remember(librarySource) { mutableStateOf("") }
+    LaunchedEffect(searchTerm, libraryQuery, librarySource) {
+        remoteFilms = emptyList()
+        remoteStatus = ""
+        if (librarySource?.wireName != "verpelis" || searchTerm.isBlank() || searchTerm != libraryQuery.trim()) return@LaunchedEffect
+        remoteStatus = "Buscando en VerPelis…"
+        try {
+            remoteFilms = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) { searchVerPelis(appContext, searchTerm) }
+            remoteStatus = if (remoteFilms.isEmpty()) "El sitio no devolvió películas." else ""
+        } catch (e: kotlinx.coroutines.CancellationException) { throw e }
+        catch (_: Exception) { remoteStatus = "No se pudo consultar VerPelis." }
+    }
+    val imported = extensions.films + pluginFilms + remoteFilms.filter { extra -> extensions.films.none { it.id == extra.id } }
     val live = imported.filter(Film::live)
     val source = librarySource?.let { extensions.installed[it] }
     val film = imported.firstOrNull { it.id == selected }
@@ -146,7 +162,10 @@ private fun CuyApp(model: CuyViewModel = viewModel(), store: ExtensionStoreModel
         when {
             direct != null -> PlayerScreen(direct, 0L, onBack = { directAddress = null }, savePosition = {})
             film != null && playing -> {
-                PlayerScreen(
+                if (film.id.startsWith("cuytv-plugin-verpelis:")) VerPelisPlayer(
+                    film, extensions.installed.containsKey(ExtensionKind.RESOLVER), extensions.busy,
+                    install = { store.install(ExtensionKind.RESOLVER) }, onBack = { playing = false }
+                ) else PlayerScreen(
                     film,
                     if (film.live) 0L else library[film.id]?.position ?: 0L,
                     onBack = { playing = false },
@@ -218,6 +237,7 @@ private fun CuyApp(model: CuyViewModel = viewModel(), store: ExtensionStoreModel
                                     }
                                 }
                             }
+                            item { WorldChannels(extensions, store) }
                             val channels = live.filter { channel ->
                                 (liveFilter == "Todos" || channel.radio == (liveFilter == "Radio")) &&
                                     (channel.title.contains(liveQuery.trim(), ignoreCase = true) ||
@@ -225,7 +245,7 @@ private fun CuyApp(model: CuyViewModel = viewModel(), store: ExtensionStoreModel
                             }
                             if (channels.isEmpty()) item {
                                 if (live.isEmpty()) {
-                                    EmptyLibrary("TV y radio", "Activa Radio pública de Colombia o añade tus canales con Mi servidor.",
+                                    EmptyLibrary("TV y radio", "Elige un país para añadir sus canales y emisoras.",
                                         "Explorar plugins") { section = Section.PLUGINS }
                                 } else Text("Sin resultados.", color = Muted)
                             }
@@ -247,7 +267,15 @@ private fun CuyApp(model: CuyViewModel = viewModel(), store: ExtensionStoreModel
                             item { CuyButton("‹  ${libraryReturn.title}", { section = libraryReturn }, primary = false) }
                             item { Heading(source?.extension?.name ?: "Biblioteca") }
                             if (source?.items.isNullOrEmpty()) item { Text("Esta biblioteca está vacía.", color = Muted) }
-                            items(source?.items.orEmpty(), key = { it.id }) { movie ->
+
+                            item { OutlinedTextField(libraryQuery, { libraryQuery = it }, singleLine = true,
+                                label = { Text("Buscar en esta biblioteca") }, modifier = Modifier.fillMaxWidth()) }
+                            if (source?.extension?.kind?.wireName == "verpelis" && libraryQuery.isNotBlank()) item {
+                                TextButton(onClick = { searchTerm = libraryQuery.trim() }) { Text("Buscar también en VerPelis") }
+                                if (remoteStatus.isNotBlank()) Text(remoteStatus, color = Muted)
+                            }
+                            val matches = source?.items.orEmpty().filter { normalized(it.title).contains(normalized(libraryQuery)) }
+                            items((matches + remoteFilms).distinctBy { it.id }, key = { it.id }) { movie ->
                                 FilmCard(movie, library[movie.id]) { selected = movie.id }
                             }
                         }
@@ -475,6 +503,7 @@ private fun Feature(film: Film, position: Long, isTv: Boolean, onPlay: () -> Uni
                     modifier = Modifier.align(Alignment.TopEnd).padding(22.dp))
             }
         }
+        if (film.poster.isNotBlank()) FilmPoster(film, Modifier.matchParentSize())
         val scrim = if (maxWidth > 640.dp) {
             Brush.horizontalGradient(0f to Canvas, 0.31f to Canvas.copy(alpha = 0.95f), 0.72f to Color.Transparent)
         } else {
@@ -551,7 +580,14 @@ private fun FilmArtwork(film: Film, modifier: Modifier) {
     } else {
         Box(modifier.background(Brush.linearGradient(listOf(Selected, Panel))),
             contentAlignment = Alignment.Center) {
-            Text(film.symbol, color = Amber, fontSize = 28.sp)
+            val cc = film.id.substringBefore(':').removePrefix("cuytv-plugin-mundo-").substringBefore('-')
+            if (cc.matches(Regex("[a-z]{2}"))) {
+                Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                    Text(cc.uppercase(), color = Paper, fontWeight = FontWeight.Bold, fontSize = 23.sp)
+                    Text(if (film.radio) "RADIO" else "TV", color = Amber, fontSize = 10.sp)
+                }
+            } else Text(film.symbol, color = Amber, fontSize = 28.sp)
+            if (film.poster.isNotBlank()) FilmPoster(film, Modifier.matchParentSize())
         }
     }
 }

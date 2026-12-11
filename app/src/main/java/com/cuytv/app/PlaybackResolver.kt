@@ -25,8 +25,9 @@ internal object PlaybackResolver {
 
     internal fun htmlSources(html: String, base: URI): List<String> {
         val page = Jsoup.parse(html, base.toASCIIString())
-        return page.select("video[src], audio[src], video source[src], audio source[src]")
-            .mapNotNull { supportedMedia(it.absUrl("src"))?.toASCIIString() }.distinct().take(16)
+        val published = page.select("meta[property=og:video], meta[property=og:video:url], meta[property=og:video:secure_url], meta[property=og:audio]").map { it.absUrl("content") }
+        return (page.select("video[src], audio[src], video source[src], audio source[src]").map { it.absUrl("src") } + published)
+            .mapNotNull { supportedMedia(it)?.toASCIIString() }.distinct().take(16)
     }
 
     private fun streams(urls: List<String>) = JSONObject().put("streams", JSONArray(urls.map { url ->

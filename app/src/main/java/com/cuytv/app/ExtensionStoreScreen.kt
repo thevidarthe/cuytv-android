@@ -31,7 +31,7 @@ private val ExtensionKind.category: ShopCategory
         ExtensionKind.ARCHIVE_AUDIO, ExtensionKind.BIBLE_AUDIO, ExtensionKind.CULTURE_AUDIO -> ShopCategory.AUDIO
         ExtensionKind.OWN_SERVER, ExtensionKind.PUBLIC_RADIO, ExtensionKind.PUBLIC_TELEVISION, ExtensionKind.VAMPI_TV, ExtensionKind.PREMIUM_TV -> ShopCategory.LIVE
         ExtensionKind.RESOLVER -> ShopCategory.TOOLS
-        else -> ShopCategory.LIVE
+        else -> if (wireName == "verpelis") ShopCategory.VIDEO else ShopCategory.LIVE
     }
 
 private val ExtensionKind.hasCollection: Boolean
@@ -124,11 +124,13 @@ private fun ExtensionDirectory(
             },
             color = Muted
         )
-        entries.forEach { available ->
+        var limit by rememberSaveable(directory, query, category) { mutableIntStateOf(16) }
+        entries.take(limit).forEach { available ->
             key(available.kind) {
                 ExtensionCard(available, state.installed[available.kind], state.busy, model, onPlayLink, onOpenCatalog)
             }
         }
+        if (entries.size > limit) TextButton(onClick = { limit += 16 }) { Text("Ver más plugins") }
     }
 }
 

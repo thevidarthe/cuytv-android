@@ -1,0 +1,12 @@
+<androidx.media3.ui.PlayerView xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    app:show_buffering="when_playing"
+    app:played_color="#FFC76E"
+    app:scrubber_color="#FFE2AE"
+    app:buffered_color="#A6B1BA"
+    app:unplayed_color="#52616C"
+    app:show_timeout="5000"
+    app:show_subtitle_button="true"
+    app:default_artwork="@drawable/cuy_logo" />

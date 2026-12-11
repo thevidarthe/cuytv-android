@@ -3,7 +3,10 @@ package com.cuytv.app
 import androidx.annotation.OptIn
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.*
-import androidx.compose.material3.Text
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -35,7 +38,7 @@ internal fun PlayerScreen(film: Film, position: Long, onBack: () -> Unit, savePo
         val media = androidx.media3.exoplayer.source.DefaultMediaSourceFactory(context).setDataSourceFactory(data)
         ExoPlayer.Builder(context).setMediaSourceFactory(media).setSeekBackIncrementMs(10_000)
             .setSeekForwardIncrementMs(10_000).build().apply {
-                setMediaItem(MediaItem.fromUri(film.url), position)
+                if (film.live) setMediaItem(MediaItem.fromUri(film.url)) else setMediaItem(MediaItem.fromUri(film.url), position)
                 prepare()
                 playWhenReady = true
             }
@@ -72,41 +75,51 @@ internal fun PlayerScreen(film: Film, position: Long, onBack: () -> Unit, savePo
         }
     }
 
-    Column(Modifier.fillMaxSize().background(Color.Black)) {
-        Row(
-            Modifier.fillMaxWidth().background(Canvas).padding(horizontal = 16.dp, vertical = 8.dp),
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(14.dp)
-        ) {
-            CuyButton("‹  Volver", onBack, primary = false)
-            Column {
-                Text(film.title, fontWeight = FontWeight.Bold)
-            }
-        }
-        Box(Modifier.fillMaxWidth().weight(1f), contentAlignment = Alignment.Center) {
-            AndroidView(
-                modifier = Modifier.fillMaxSize(),
-                factory = {
-                    PlayerView(it).apply {
-                        this.player = player
-                        keepScreenOn = true
-                        setShowNextButton(false)
-                        setShowPreviousButton(false)
-                        requestFocus()
-                    }
-                },
-                onRelease = { it.player = null }
-            )
-            if (failed) {
-                Column(Modifier.background(Canvas).padding(16.dp), horizontalAlignment = Alignment.CenterHorizontally) {
-                    Text("No se pudo reproducir esta señal o archivo.")
-                    CuyButton("Reintentar", {
-                        failed = false
-                        player.prepare()
-                        player.play()
+    var controls by remember(film.id) { mutableStateOf(true) }
+    var zoom by rememberSaveable(film.id) { mutableStateOf(false) }
+    Box(Modifier.fillMaxSize().background(Color.Black)) {
+        AndroidView(
+            modifier = Modifier.fillMaxSize(),
+            factory = { ctx ->
+                (android.view.LayoutInflater.from(ctx).inflate(R.layout.cuy_player, null) as PlayerView).apply {
+                    this.player = player
+                    keepScreenOn = true
+                    setShowNextButton(false)
+                    setShowPreviousButton(false)
+                    setShowFastForwardButton(!film.live)
+                    setShowRewindButton(!film.live)
+                    setControllerVisibilityListener(PlayerView.ControllerVisibilityListener {
+                        controls = it == android.view.View.VISIBLE
                     })
+                    requestFocus()
+                }
+            },
+            update = {
+                it.resizeMode = if (zoom) androidx.media3.ui.AspectRatioFrameLayout.RESIZE_MODE_ZOOM
+                    else androidx.media3.ui.AspectRatioFrameLayout.RESIZE_MODE_FIT
+            },
+            onRelease = { it.player = null }
+        )
+        if (controls || failed) Column(Modifier.fillMaxWidth().align(Alignment.TopCenter)
+            .background(Brush.verticalGradient(listOf(Color.Black.copy(alpha = .90f), Color.Transparent)))
+            .padding(horizontal = 16.dp, vertical = 12.dp)) {
+            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                TextButton(onClick = onBack) { Text("‹  Volver", color = Color.White) }
+                Column(Modifier.weight(1f)) {
+                    Text(film.title, color = Color.White, style = MaterialTheme.typography.titleMedium, maxLines = 2)
+                    Text(if (film.live) "En vivo · ${film.genre}" else film.genre, color = Color(0xFFFFD38F),
+                        style = MaterialTheme.typography.labelMedium, maxLines = 1)
+                }
+                if (!film.radio && !film.audio) TextButton(onClick = { zoom = !zoom }) {
+                    Text(if (zoom) "Ajustar" else "Ampliar", color = Color.White)
                 }
             }
+        }
+        if (failed) Column(Modifier.align(Alignment.Center).padding(24.dp)
+            .background(Canvas, RoundedCornerShape(16.dp)).padding(20.dp),
+            verticalArrangement = Arrangement.spacedBy(12.dp)) {
+            Text("No se pudo reproducir ${film.title}.", color = Paper)
+            CuyButton("Reintentar", { failed = false; player.prepare(); player.play() })
         }
     }
 }

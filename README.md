@@ -36,3 +36,11 @@ El APK de depuración queda en `app/build/outputs/apk/debug/app-debug.apk`.
 En Ajustes puedes cambiar el DNS, probar la resolución de api.github.com, elegir la paleta y vincular tu cuenta mediante el bot de Cuy TV. Live integra las señales públicas de RTVC. Social guarda tu comentario y reacción en el dispositivo y permite compartir mediante Android. Los tres proveedores oficiales se distribuyen con el APK. [Funcionamiento del bot](telegram-bot/README.md) · [Investigación de Kino y diferencias verificadas](docs/kino-referencia.md)
 
 En Plugins → Xuper puedes buscar los proveedores del inventario público. Las adaptaciones disponibles se instalan desde sus fichas. Los demás indican su versión de API y su estado. [Manifiestos y contratos revisados](docs/xuper-manifiestos.json)
+
+## Cuy TV 0.9.0
+
+En **En vivo → Añadir TV y radio por país** se pueden buscar países y añadir sus emisoras y canales. La colección inicial reúne 11.978 entradas de TV HLS y 18.030 de radio de 235 países y territorios, según las selecciones de IPTV-org y Radio Browser. La disponibilidad depende del emisor y del territorio.
+
+**Plugins → Xuper → VerPelis** instala el catálogo de películas. Al iniciar una película la app ofrece instalar el resolver si falta, muestra los servidores que devuelve el sitio y admite medios HTML5 o el reproductor interactivo del proveedor. Las fichas muestran las imágenes publicadas por la fuente cuando están disponibles.
+
+El reproductor nativo usa controles superpuestos, ajuste de imagen, subtítulos según pista, estado de carga y reintento. La revisión gráfica de Kino cubrió los 815 PNG del APK 0.9.96 build 1389. La tabla Android identifica 813 entradas y otras dos son iconos de plugins en assets. Hay 735 huellas distintas. Los archivos incluyen varias densidades y estados de controles, Cast y componentes de Android. [Inventario de imágenes](docs/kino-png.csv)

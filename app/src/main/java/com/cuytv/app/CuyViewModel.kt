@@ -26,6 +26,7 @@ data class Film(
     val live: Boolean = false,
     val radio: Boolean = false,
     val audio: Boolean = false,
+    val poster: String = "",
     val pluginId: String = ""
 )
 

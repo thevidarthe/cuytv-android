@@ -26,7 +26,7 @@ private const val CHANNEL_URL =
     "https://raw.githubusercontent.com/thevidarthe/cuytv-plugins/main/channel/"
 private const val CHANNEL_API =
     "https://api.github.com/repos/thevidarthe/cuytv-plugins/contents/channel/"
-private const val CHANNEL_LIMIT = 64 * 1024
+private const val CHANNEL_LIMIT = 1024 * 1024
 
 internal data class InstalledExtension(
     val extension: Extension,
@@ -59,9 +59,9 @@ internal class ExtensionStoreModel(app: Application) : AndroidViewModel(app) {
 
     fun refresh() = operation {
         val refreshId = System.currentTimeMillis()
-        val official = downloadIndex("android-v2.json", refreshId)
+        val official = downloadIndex("android-v3.json", refreshId)
         val community = try {
-            downloadIndex("android-community-v4.json", refreshId)
+            downloadIndex("android-community-v5.json", refreshId)
         } catch (_: java.io.IOException) {
             null
         }
@@ -160,7 +160,7 @@ private class ExtensionStorage(private val context: Context) {
     fun refresh(official: String, community: String?): ExtensionStoreState {
         val data = readJson()
         saveIndex(data, "index", official, bundledChannel, communityOnly = false)
-        if (community != null) saveIndex(data, "communityIndexV4", community, bundledCommunity, communityOnly = true)
+        if (community != null) saveIndex(data, "communityIndexV5", community, bundledCommunity, communityOnly = true)
         return write(data, if (community != null) "Índices actualizados."
             else "Índice oficial actualizado. No se pudo consultar Comunidad.")
     }
@@ -265,7 +265,7 @@ private class ExtensionStorage(private val context: Context) {
 
     private fun available(data: JSONObject): List<Extension> =
         channel(data, "index", bundledChannel).extensions +
-            channel(data, "communityIndexV4", bundledCommunity).extensions
+            channel(data, "communityIndexV5", bundledCommunity).extensions
 
     private fun state(data: JSONObject, status: String? = null): ExtensionStoreState {
         val installed = installedJson(data)
@@ -315,7 +315,8 @@ private fun externalFilm(extension: Extension, item: JSONObject): Film? {
     val mediaKind = item.optString("kind")
     val address = item.optString("videoUrl")
     val live = mediaKind == "channel" || mediaKind == "radio"
-    val uri = if (live) runCatching { validHttpsUri(address) }.getOrNull() else supportedMedia(address)
+    val verpelis = kind.wireName == "verpelis"
+    val uri = if (live || verpelis) runCatching { validHttpsUri(address) }.getOrNull() else supportedMedia(address)
     if (uri == null) return null
     when (kind) {
         ExtensionKind.ARCHIVE_VIDEO, ExtensionKind.DOCUMENTARIES ->
@@ -330,7 +331,12 @@ private fun externalFilm(extension: Extension, item: JSONObject): Film? {
             if (mediaKind != "channel" || uri.host != "streaming.rtvc.gov.co") return null
         ExtensionKind.OWN_SERVER -> if (mediaKind !in setOf("audio", "movie", "channel", "radio")) return null
         ExtensionKind.RESOLVER -> return null
-        else -> if (kind.wireName != "liveCatalog" || mediaKind != "channel" || !uri.path.orEmpty().endsWith(".m3u8", true)) return null
+        else -> when (kind.wireName) {
+            "verpelis" -> if (mediaKind != "movie" || uri.host != "verpelis.gratis" || !uri.path.startsWith("/peliculas/")) return null
+            "worldBroadcast" -> if (!live) return null
+            "liveCatalog" -> if (mediaKind != "channel" || !uri.path.orEmpty().endsWith(".m3u8", true)) return null
+            else -> return null
+        }
     }
     val credit = item.optString("credit")
     val license = item.optString("license")
@@ -343,7 +349,8 @@ private fun externalFilm(extension: Extension, item: JSONObject): Film? {
             else -> "Video"
         },
         item.optInt("year"), description.take(500), uri.toASCIIString(), R.drawable.cuy_logo,
-        live = live, radio = mediaKind == "radio", audio = mediaKind == "audio")
+        live = live, radio = mediaKind == "radio", audio = mediaKind == "audio",
+        poster = item.optString("poster").takeIf { it.matches(Regex("""https://image[.]tmdb[.]org/t/p/w[0-9]+/[A-Za-z0-9_-]+[.]jpg""")) }.orEmpty())
 }
 
 private fun fromArchive(uri: URI, item: JSONObject, licenses: Set<String>): Boolean =

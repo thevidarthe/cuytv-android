@@ -12,8 +12,8 @@ android {
         applicationId = "com.cuytv.app"
         minSdk = 24
         targetSdk = 34
-        versionCode = 10
-        versionName = "0.8.0"
+        versionCode = 11
+        versionName = "0.9.0"
     }
 
     buildFeatures {
@@ -33,6 +33,7 @@ android {
 dependencies {
     implementation("com.squareup.okhttp3:okhttp-dnsoverhttps:4.12.0")
     implementation("androidx.media3:media3-datasource-okhttp:1.5.1")
+    implementation("io.coil-kt:coil-compose:2.7.0")
     implementation("org.jsoup:jsoup:1.18.3")
     implementation("org.mozilla:rhino:1.7.15")
     implementation(platform("androidx.compose:compose-bom:2024.12.01"))
