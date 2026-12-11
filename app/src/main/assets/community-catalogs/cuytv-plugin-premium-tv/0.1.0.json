@@ -1,0 +1,24 @@
+{
+  "items": [
+    {
+      "id": "megavision-canal-19",
+      "kind": "channel",
+      "title": "Megavisión Canal 19",
+      "credit": "Megavisión Canal 19",
+      "genres": [
+        "TV en vivo"
+      ],
+      "videoUrl": "https://mgvchannel19-ioriver-cdn.encoders.immergo.tv/master.m3u8"
+    },
+    {
+      "id": "megavision-canal-21",
+      "kind": "channel",
+      "title": "Megavisión Canal 21",
+      "credit": "Megavisión Canal 21",
+      "genres": [
+        "TV en vivo"
+      ],
+      "videoUrl": "https://mgvchannel21-ioriver-cdn.encoders.immergo.tv/master.m3u8"
+    }
+  ]
+}

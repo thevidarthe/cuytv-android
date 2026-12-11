@@ -1,0 +1,100 @@
+{
+  "items": [
+    {
+      "id": "genesis-01",
+      "title": "Génesis · Capítulos 1–8",
+      "kind": "audio",
+      "genres": [
+        "Biblia en audio"
+      ],
+      "overview": "Génesis de la Reina-Valera Antigua. Parte 1 de 8, narrada en español por Elsa Gallo.",
+      "credit": "Elsa Gallo · LibriVox",
+      "license": "PDM-1.0",
+      "videoUrl": "https://archive.org/download/bible_rv1909_genesis_1311_librivox/genesis_01_rv1909_128kb.mp3"
+    },
+    {
+      "id": "genesis-02",
+      "title": "Génesis · Capítulos 9–17",
+      "kind": "audio",
+      "genres": [
+        "Biblia en audio"
+      ],
+      "overview": "Génesis de la Reina-Valera Antigua. Parte 2 de 8, narrada en español por Elsa Gallo.",
+      "credit": "Elsa Gallo · LibriVox",
+      "license": "PDM-1.0",
+      "videoUrl": "https://archive.org/download/bible_rv1909_genesis_1311_librivox/genesis_02_rv1909_128kb.mp3"
+    },
+    {
+      "id": "genesis-03",
+      "title": "Génesis · Capítulos 18–23",
+      "kind": "audio",
+      "genres": [
+        "Biblia en audio"
+      ],
+      "overview": "Génesis de la Reina-Valera Antigua. Parte 3 de 8, narrada en español por Elsa Gallo.",
+      "credit": "Elsa Gallo · LibriVox",
+      "license": "PDM-1.0",
+      "videoUrl": "https://archive.org/download/bible_rv1909_genesis_1311_librivox/genesis_03_rv1909_128kb.mp3"
+    },
+    {
+      "id": "genesis-04",
+      "title": "Génesis · Capítulos 24–28",
+      "kind": "audio",
+      "genres": [
+        "Biblia en audio"
+      ],
+      "overview": "Génesis de la Reina-Valera Antigua. Parte 4 de 8, narrada en español por Elsa Gallo.",
+      "credit": "Elsa Gallo · LibriVox",
+      "license": "PDM-1.0",
+      "videoUrl": "https://archive.org/download/bible_rv1909_genesis_1311_librivox/genesis_04_rv1909_128kb.mp3"
+    },
+    {
+      "id": "genesis-05",
+      "title": "Génesis · Capítulos 29–33",
+      "kind": "audio",
+      "genres": [
+        "Biblia en audio"
+      ],
+      "overview": "Génesis de la Reina-Valera Antigua. Parte 5 de 8, narrada en español por Elsa Gallo.",
+      "credit": "Elsa Gallo · LibriVox",
+      "license": "PDM-1.0",
+      "videoUrl": "https://archive.org/download/bible_rv1909_genesis_1311_librivox/genesis_05_rv1909_128kb.mp3"
+    },
+    {
+      "id": "genesis-06",
+      "title": "Génesis · Capítulos 34–39",
+      "kind": "audio",
+      "genres": [
+        "Biblia en audio"
+      ],
+      "overview": "Génesis de la Reina-Valera Antigua. Parte 6 de 8, narrada en español por Elsa Gallo.",
+      "credit": "Elsa Gallo · LibriVox",
+      "license": "PDM-1.0",
+      "videoUrl": "https://archive.org/download/bible_rv1909_genesis_1311_librivox/genesis_06_rv1909_128kb.mp3"
+    },
+    {
+      "id": "genesis-07",
+      "title": "Génesis · Capítulos 40–44",
+      "kind": "audio",
+      "genres": [
+        "Biblia en audio"
+      ],
+      "overview": "Génesis de la Reina-Valera Antigua. Parte 7 de 8, narrada en español por Elsa Gallo.",
+      "credit": "Elsa Gallo · LibriVox",
+      "license": "PDM-1.0",
+      "videoUrl": "https://archive.org/download/bible_rv1909_genesis_1311_librivox/genesis_07_rv1909_128kb.mp3"
+    },
+    {
+      "id": "genesis-08",
+      "title": "Génesis · Capítulos 45–50",
+      "kind": "audio",
+      "genres": [
+        "Biblia en audio"
+      ],
+      "overview": "Génesis de la Reina-Valera Antigua. Parte 8 de 8, narrada en español por Elsa Gallo.",
+      "credit": "Elsa Gallo · LibriVox",
+      "license": "PDM-1.0",
+      "videoUrl": "https://archive.org/download/bible_rv1909_genesis_1311_librivox/genesis_08_rv1909_128kb.mp3"
+    }
+  ]
+}

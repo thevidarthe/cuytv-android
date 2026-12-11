@@ -61,7 +61,7 @@ internal class ExtensionStoreModel(app: Application) : AndroidViewModel(app) {
         val refreshId = System.currentTimeMillis()
         val official = downloadIndex("android-v1.json", refreshId)
         val community = try {
-            downloadIndex("android-community-v2.json", refreshId)
+            downloadIndex("android-community-v3.json", refreshId)
         } catch (_: java.io.IOException) {
             null
         }
@@ -160,7 +160,7 @@ private class ExtensionStorage(private val context: Context) {
     fun refresh(official: String, community: String?): ExtensionStoreState {
         val data = readJson()
         saveIndex(data, "index", official, bundledChannel, communityOnly = false)
-        if (community != null) saveIndex(data, "communityIndexV2", community, bundledCommunity, communityOnly = true)
+        if (community != null) saveIndex(data, "communityIndexV3", community, bundledCommunity, communityOnly = true)
         return write(data, if (community != null) "Índices actualizados."
             else "Índice oficial actualizado. No se pudo consultar Comunidad.")
     }
@@ -265,7 +265,7 @@ private class ExtensionStorage(private val context: Context) {
 
     private fun available(data: JSONObject): List<Extension> =
         channel(data, "index", bundledChannel).extensions +
-            channel(data, "communityIndexV2", bundledCommunity).extensions
+            channel(data, "communityIndexV3", bundledCommunity).extensions
 
     private fun state(data: JSONObject, status: String? = null): ExtensionStoreState {
         val installed = installedJson(data)
@@ -323,6 +323,8 @@ private fun externalFilm(extension: Extension, item: JSONObject): Film? {
             if (mediaKind != "audio" || !fromArchive(uri, item, extension.licenses)) return null
         ExtensionKind.PUBLIC_RADIO ->
             if (mediaKind != "radio" || uri.host != "streaming.rtvc.gov.co") return null
+        ExtensionKind.VAMPI_TV, ExtensionKind.PREMIUM_TV ->
+            if (mediaKind != "channel" || !uri.path.orEmpty().endsWith(".m3u8", ignoreCase = true)) return null
         ExtensionKind.PUBLIC_TELEVISION ->
             if (mediaKind != "channel" || uri.host != "streaming.rtvc.gov.co") return null
         ExtensionKind.OWN_SERVER -> if (mediaKind !in setOf("audio", "movie", "channel", "radio")) return null

@@ -17,6 +17,8 @@ internal enum class ExtensionKind(val id: String, val wireName: String) {
     BIBLE_AUDIO("cuytv-plugin-biblia-audio", "bibleAudio"),
     PUBLIC_RADIO("cuytv-plugin-radio-publica", "publicRadio"),
     PUBLIC_TELEVISION("cuytv-plugin-tv-publica", "publicTelevision"),
+    VAMPI_TV("cuytv-plugin-vampi-tv", "vampiTv"),
+    PREMIUM_TV("cuytv-plugin-premium-tv", "premiumTv"),
     DOCUMENTARIES("cuytv-plugin-documentales", "documentaries"),
     CULTURE_AUDIO("cuytv-plugin-audio-cultural", "cultureAudio");
 

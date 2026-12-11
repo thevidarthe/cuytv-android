@@ -1,0 +1,24 @@
+{
+  "items": [
+    {
+      "id": "canal-orbe-21",
+      "kind": "channel",
+      "title": "Canal Orbe 21",
+      "credit": "Canal Orbe 21",
+      "genres": [
+        "TV en vivo"
+      ],
+      "videoUrl": "https://stream.arcast.net:4443/canal21/ngrp:canal21_all/playlist.m3u8"
+    },
+    {
+      "id": "tv-mana-argentina",
+      "kind": "channel",
+      "title": "TV Maná Argentina",
+      "credit": "TV Maná Argentina",
+      "genres": [
+        "TV en vivo"
+      ],
+      "videoUrl": "https://w2.manasat.com/tvmana-ar/smil:tvmana-ar.smil/playlist.m3u8"
+    }
+  ]
+}

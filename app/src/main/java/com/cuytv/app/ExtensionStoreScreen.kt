@@ -28,7 +28,7 @@ private val ExtensionKind.category: ShopCategory
         ExtensionKind.ARCHIVE_VIDEO -> ShopCategory.VIDEO
         ExtensionKind.DOCUMENTARIES -> ShopCategory.DOCUMENTARY
         ExtensionKind.ARCHIVE_AUDIO, ExtensionKind.BIBLE_AUDIO, ExtensionKind.CULTURE_AUDIO -> ShopCategory.AUDIO
-        ExtensionKind.OWN_SERVER, ExtensionKind.PUBLIC_RADIO, ExtensionKind.PUBLIC_TELEVISION -> ShopCategory.LIVE
+        ExtensionKind.OWN_SERVER, ExtensionKind.PUBLIC_RADIO, ExtensionKind.PUBLIC_TELEVISION, ExtensionKind.VAMPI_TV, ExtensionKind.PREMIUM_TV -> ShopCategory.LIVE
         ExtensionKind.RESOLVER -> ShopCategory.TOOLS
     }
 
@@ -39,7 +39,7 @@ private val ExtensionKind.symbol: String
     get() = when (this) {
         ExtensionKind.ARCHIVE_VIDEO, ExtensionKind.DOCUMENTARIES -> "▶"
         ExtensionKind.ARCHIVE_AUDIO, ExtensionKind.BIBLE_AUDIO, ExtensionKind.PUBLIC_RADIO, ExtensionKind.CULTURE_AUDIO -> "♫"
-        ExtensionKind.OWN_SERVER, ExtensionKind.PUBLIC_TELEVISION -> "≋"
+        ExtensionKind.OWN_SERVER, ExtensionKind.PUBLIC_TELEVISION, ExtensionKind.VAMPI_TV, ExtensionKind.PREMIUM_TV -> "≋"
         ExtensionKind.RESOLVER -> "↗"
     }
 

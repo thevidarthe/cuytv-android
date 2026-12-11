@@ -53,7 +53,7 @@ Invoke-Adb shell am start -S -W -n "$package/.MainActivity" | Out-Host
 $start = Get-Screen
 Tap-Label $start 'Ajustes'
 $settings = Get-Screen
-Assert-Label $settings 'Cuy TV 0.6.0'
+Assert-Label $settings 'Cuy TV 0.7.0'
 if (Find-Label $settings 'Cortos de demostración') { throw 'Ajustes aún ofrece los cortos retirados.' }
 Invoke-Adb shell input keyevent KEYCODE_BACK
 Tap-Label (Get-Screen) 'Plugins'
@@ -62,7 +62,7 @@ Tap-Label (Get-Screen) 'Buscar plugins'
 Invoke-Adb shell input text Vampi
 Invoke-Adb shell input keyevent KEYCODE_BACK
 $results = Get-Screen
-Assert-Label $results 'Televisión pública'
+Assert-Label $results 'Vampi TV'
 if (Find-Label $results 'Instalar') { Tap-Label $results 'Instalar' }
 for ($attempt=0; $attempt -lt 5; $attempt++) {
     $results = Get-Screen
@@ -71,6 +71,6 @@ for ($attempt=0; $attempt -lt 5; $attempt++) {
 }
 Tap-Label $results 'Abrir biblioteca'
 $channels = Get-Screen
-Assert-Label $channels 'Canal Institucional'
-Assert-Label $channels 'Señal Colombia'
+Assert-Label $channels 'Canal Orbe 21'
+Assert-Label $channels 'TV Maná Argentina'
 Write-Output 'Ajustes, búsqueda por alias, instalación y biblioteca verificadas.'
